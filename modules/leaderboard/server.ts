@@ -3,7 +3,13 @@ import { collectionEnabled } from "@aihot/backend/config";
 import { defineServerModule } from "@aihot/backend/modules";
 import { siteUrl } from "@aihot/backend/publication/links";
 import { LEADERBOARD_BOARDS, parseBoardKey } from "./contracts.ts";
-import { loadLeaderboardAlerts, loadLeaderboardMarkdown, loadLeaderboardMcpResult, loadLeaderboardSitemapEntries } from "./backend/queries.ts";
+import {
+  loadLeaderboardAlerts,
+  loadLeaderboardMarkdown,
+  loadLeaderboardMcpResult,
+  loadLeaderboardSitemapEntries,
+  pruneLeaderboardSnapshots,
+} from "./backend/queries.ts";
 import { registerLeaderboardRoutes } from "./backend/routes.ts";
 import { syncAllBoards } from "./backend/sync.ts";
 
@@ -11,6 +17,10 @@ const BOARD_KEYS = LEADERBOARD_BOARDS.map((b) => b.key) as [string, ...string[]]
 
 export const leaderboardServerModule = defineServerModule({
   name: "leaderboard",
+  tables: {
+    leaderboard_snapshots: "bounded",
+  },
+  retention: (now) => pruneLeaderboardSnapshots(now),
   http: (app) => {
     registerLeaderboardRoutes(app);
   },

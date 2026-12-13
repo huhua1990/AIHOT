@@ -3,7 +3,13 @@ import { collectionEnabled } from "@aihot/backend/config";
 import { defineServerModule, type AgentAbility } from "@aihot/backend/modules";
 import { siteUrl } from "@aihot/backend/publication/links";
 import { RESET_PRODUCTS } from "./contracts.ts";
-import { loadResetAlerts, loadResetMarkdown, loadResetMcpResult, loadResetSitemapEntries } from "./backend/queries.ts";
+import {
+  loadResetAlerts,
+  loadResetMarkdown,
+  loadResetMcpResult,
+  loadResetSitemapEntries,
+  pruneResetMonitorSnapshots,
+} from "./backend/queries.ts";
 import { registerResetMonitorRoutes } from "./backend/routes.ts";
 import { syncAllProducts } from "./backend/sync.ts";
 
@@ -27,6 +33,10 @@ const abilities: AgentAbility[] = RESET_PRODUCTS.map((product) => ({
 
 export const resetMonitorServerModule = defineServerModule({
   name: "reset-monitor",
+  tables: {
+    reset_monitor_snapshots: "bounded",
+  },
+  retention: (now) => pruneResetMonitorSnapshots(now),
   http: (app) => {
     registerResetMonitorRoutes(app);
   },

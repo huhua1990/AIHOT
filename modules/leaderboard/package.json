@@ -10,10 +10,6 @@
     "./contracts": "./contracts.ts"
   },
   "dependencies": {
-    "@aihot/backend": "*",
-    "@aihot/contracts": "*",
-    "@aihot/site": "*",
-    "@aihot/web": "*",
     "fastify": "5.12.7",
     "react": "19.3.0",
     "react-router": "8.5.3",

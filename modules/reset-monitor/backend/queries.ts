@@ -209,3 +209,17 @@ export async function loadResetAlerts(now: number, db: Db = sql): Promise<Findin
   }
   return findings;
 }
+
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
+export async function pruneResetMonitorSnapshots(now: Date, db: Db = sql): Promise<{ deleted: number }> {
+  const activeKeys = RESET_PRODUCTS.map((p) => p.key);
+  const cutoff = new Date(now.getTime() - RETENTION_MS);
+  const rows = await db<{ product_key: string }[]>`
+    DELETE FROM reset_monitor_snapshots
+    WHERE NOT (product_key = ANY(${activeKeys}))
+       OR updated_at < ${cutoff}
+    RETURNING product_key
+  `;
+  return { deleted: rows.length };
+}

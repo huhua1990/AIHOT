@@ -11,6 +11,7 @@ import {
   type LeaderboardPageResponse,
   type LeaderboardSnapshotPayload,
 } from "../contracts.ts";
+import { renderLeaderboardMarkdown } from "./markdown.ts";
 import { getInitialBoardErrors, onBoardSynced, type LeaderboardSnapshotRow } from "./sync.ts";
 
 interface CachedEntry {
@@ -37,7 +38,7 @@ export async function loadBoardSnapshot(boardKey: LeaderboardKey, db: Db = sql):
   }
 
   const rows = await db<LeaderboardSnapshotRow[]>`
-    SELECT board_key, etag, payload, raw_markdown, upstream_updated_at, last_attempt_at, last_success_at, consecutive_failures, last_error, updated_at
+    SELECT board_key, etag, payload, upstream_updated_at, last_attempt_at, last_success_at, consecutive_failures, last_error, updated_at
     FROM leaderboard_snapshots
     WHERE board_key = ${boardKey}
   `;
@@ -160,10 +161,11 @@ export async function loadLeaderboardPage(boardKey: LeaderboardKey, db: Db = sql
 export async function loadLeaderboardMarkdown(boardKey: LeaderboardKey, db: Db = sql): Promise<string> {
   const row = await loadBoardSnapshot(boardKey, db);
   const meta = LEADERBOARD_BOARD_MAP[boardKey];
+  const pageUrl = siteUrl(boardKey === "overall" ? "/leaderboard" : `/leaderboard?board=${boardKey}`);
   if (!row) {
-    return `# ${meta.name}（模型榜）\n\n暂未完成首次数据同步，请稍后再试。\n网页地址：${siteUrl(boardKey === "overall" ? "/leaderboard" : `/leaderboard?board=${boardKey}`)}\n`;
+    return `# ${meta.name}（模型榜）\n\n暂未完成首次数据同步，请稍后再试。\n网页地址：${pageUrl}\n`;
   }
-  return row.raw_markdown;
+  return renderLeaderboardMarkdown(meta, row.payload, pageUrl);
 }
 
 export async function loadLeaderboardMcpResult(
@@ -268,4 +270,18 @@ export async function loadLeaderboardAlerts(now: number, db: Db = sql): Promise<
     }
   }
   return findings;
+}
+
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
+export async function pruneLeaderboardSnapshots(now: Date, db: Db = sql): Promise<{ deleted: number }> {
+  const activeKeys = LEADERBOARD_BOARDS.map((b) => b.key);
+  const cutoff = new Date(now.getTime() - RETENTION_MS);
+  const rows = await db<{ board_key: string }[]>`
+    DELETE FROM leaderboard_snapshots
+    WHERE NOT (board_key = ANY(${activeKeys}))
+       OR updated_at < ${cutoff}
+    RETURNING board_key
+  `;
+  return { deleted: rows.length };
 }

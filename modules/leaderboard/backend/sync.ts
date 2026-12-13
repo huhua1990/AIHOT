@@ -14,7 +14,6 @@ export interface LeaderboardSnapshotRow {
   board_key: LeaderboardKey;
   etag: string | null;
   payload: LeaderboardSnapshotPayload;
-  raw_markdown: string;
   upstream_updated_at: string | null;
   last_attempt_at: Date;
   last_success_at: Date | null;
@@ -121,7 +120,6 @@ export async function syncBoard(boardKey: LeaderboardKey, db: Db = sql): Promise
         board_key,
         etag,
         payload,
-        raw_markdown,
         upstream_updated_at,
         last_attempt_at,
         last_success_at,
@@ -133,7 +131,6 @@ export async function syncBoard(boardKey: LeaderboardKey, db: Db = sql): Promise
         ${boardKey},
         ${etag},
         ${sql.json(payload as never)},
-        ${md},
         ${payload.updatedLabel},
         now(),
         now(),
@@ -144,7 +141,6 @@ export async function syncBoard(boardKey: LeaderboardKey, db: Db = sql): Promise
       ON CONFLICT (board_key) DO UPDATE SET
         etag = EXCLUDED.etag,
         payload = EXCLUDED.payload,
-        raw_markdown = EXCLUDED.raw_markdown,
         upstream_updated_at = EXCLUDED.upstream_updated_at,
         last_attempt_at = now(),
         last_success_at = now(),
