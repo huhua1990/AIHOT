@@ -7,7 +7,7 @@
 //    caller. ops.recover releases it once after 30 minutes (operations/recover.ts), so a lost answer
 //    costs at most one repeat; after that it waits for the admin. A primary handed to a backup stays
 //    unknown for billing and is not automatically released or sent again.
-import { sql, type Db } from "../db.ts";
+import { inBatches, sql, type Db } from "../db.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
 
@@ -240,11 +240,31 @@ export const PROVIDER_STOP_SECONDS = 900;
  * a quota can be one model's (dashscope's free quota), and the service's other models stay callable. */
 export const providerStopKey = (service: string, model?: string | null) => `provider.stop.${service}${model == null ? "" : `:${encodeURIComponent(model)}`}`;
 
-/** Until when new calls under this stop are held, in epoch milliseconds; null when they may be sent. */
-async function stopUntil(tx: Db, key: string): Promise<number | null> {
-  const [row] = await tx<{ value: { until?: string } }[]>`SELECT value FROM settings WHERE key = ${key}`;
-  const until = Date.parse(row?.value?.until ?? "");
-  return Number.isFinite(until) && until > Date.now() ? until : null;
+const NON_CHAT_SERVICES = new Set(["jina", "socialdata", "dajiala"]);
+
+/**
+ * Compacts non-eval chat-completion payloads in memory before Tx 2 writes receipts.response,
+ * stripping reasoning traces and redundant envelope fields so TOAST chunks are never written
+ * only to be overwritten on completeReceipt().
+ */
+function slimChatResponseForStorage(req: Pick<ReceiptRequest, "service" | "purpose">, response: unknown): unknown {
+  if (req.purpose.startsWith("eval_") || req.purpose === "embedding" || NON_CHAT_SERVICES.has(req.service)) return response;
+  if (!response || typeof response !== "object" || Array.isArray(response)) return response;
+  const obj = response as Record<string, unknown>;
+  if (obj._slimmed === true || !Array.isArray(obj.choices)) return response;
+  const first = obj.choices[0];
+  if (!first || typeof first !== "object" || Array.isArray(first)) return response;
+  const firstObj = first as Record<string, unknown>;
+  const msg = firstObj.message;
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) return response;
+  const content = (msg as Record<string, unknown>).content;
+  if (typeof content !== "string") return response;
+  const choice: Record<string, unknown> = { message: { content } };
+  if (typeof firstObj.finish_reason === "string") choice.finish_reason = firstObj.finish_reason;
+  const slimmed: Record<string, unknown> = { choices: [choice] };
+  if (obj.usage !== undefined && obj.usage !== null) slimmed.usage = obj.usage;
+  slimmed._slimmed = true;
+  return slimmed;
 }
 
 /** Record the stop an access refusal implies; refusedAt is on the database's clock, like the attempts' started_at. */
@@ -260,29 +280,47 @@ async function clearStop(tx: Db, key: string, attemptId: number): Promise<void> 
            AND coalesce((value->>'refusedAt')::timestamptz, 'epoch') < (SELECT started_at FROM receipt_attempts WHERE id = ${attemptId})`;
 }
 
-async function checkBudget(tx: Db, service: string, model?: string | null): Promise<void> {
+/** Checks provider stop cooldown and rolling budgets in one round-trip; returns whether a stop row exists in settings. */
+async function checkBudget(tx: Db, service: string, model?: string | null): Promise<boolean> {
   // A model that refused on access or billing is not called again until its stop runs out: one refused
   // request per cooldown, not one per article. Requests already in flight cannot be stopped.
-  const stopped = await stopUntil(tx, providerStopKey(service, model));
-  if (stopped !== null) throw new BudgetExceededError(service, "provider", Math.ceil((stopped - Date.now()) / 1000));
-  const [budget] = await tx<{ per_minute: number; per_hour: number; per_day: number }[]>`
-    SELECT per_minute, per_hour, per_day FROM budgets WHERE service = ${service}`;
-  if (!budget) return; // default rows come with the migrations; a service an operator removed is unlimited
+  const stopKey = providerStopKey(service, model);
+  const [state] = await tx<{
+    stop: { until?: string } | null;
+    budget: { per_minute: number; per_hour: number; per_day: number } | null;
+  }[]>`
+    SELECT
+      (SELECT value FROM settings WHERE key = ${stopKey}) AS stop,
+      (SELECT jsonb_build_object('per_minute', per_minute, 'per_hour', per_hour, 'per_day', per_day)
+       FROM budgets WHERE service = ${service}) AS budget`;
+  const stop = state?.stop ?? null;
+  const until = Date.parse(stop?.until ?? "");
+  if (Number.isFinite(until) && until > Date.now()) {
+    throw new BudgetExceededError(service, "provider", Math.ceil((until - Date.now()) / 1000));
+  }
+  const budget = state?.budget ?? null;
+  if (!budget) return stop !== null; // default rows come with the migrations; a service an operator removed is unlimited
+  if (budget.per_minute <= 0 || budget.per_hour <= 0 || budget.per_day <= 0) {
+    throw new BudgetExceededError(service, "stopped", 3600);
+  }
   // Every request sent counts, retries of the same logical request included.
+  // Bound the backward index-only scan on (service, origin, started_at) by per_day.
   const [counts] = await tx<{ minute: number; hour: number; day: number }[]>`
     SELECT
       count(*) FILTER (WHERE started_at > now() - interval '1 minute') AS minute,
       count(*) FILTER (WHERE started_at > now() - interval '1 hour') AS hour,
       count(*) AS day
-    FROM receipt_attempts
-    WHERE service = ${service} AND origin = 'live' AND started_at > now() - interval '1 day'`;
+    FROM (
+      SELECT started_at FROM receipt_attempts
+      WHERE service = ${service} AND origin = 'live' AND started_at > now() - interval '1 day'
+      ORDER BY started_at DESC
+      LIMIT ${budget.per_day}
+    ) recent`;
   const c = counts!;
-  if (budget.per_minute <= 0 || budget.per_hour <= 0 || budget.per_day <= 0) {
-    throw new BudgetExceededError(service, "stopped", 3600);
-  }
   if (c.minute >= budget.per_minute) throw new BudgetExceededError(service, "minute", 60);
   if (c.hour >= budget.per_hour) throw new BudgetExceededError(service, "hour", 600);
   if (c.day >= budget.per_day) throw new BudgetExceededError(service, "day", 3600);
+  return stop !== null;
 }
 
 /**
@@ -291,6 +329,19 @@ async function checkBudget(tx: Db, service: string, model?: string | null): Prom
  */
 export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallOutcome>, beforeRequest?: (tx: Db) => Promise<void>): Promise<ReceiptResult> {
   const logicalKey = logicalKeyFor(req);
+
+  const [saved] = await sql<Pick<ReceiptRow, "id" | "response">[]>`SELECT id, response FROM receipts
+    WHERE logical_key = ${logicalKey} AND status IN ('received', 'completed')`;
+  if (saved) {
+    const payload = saved.response;
+    const isObject = payload !== null && typeof payload === "object";
+    // completeReceipt removes data after storing the vectors. Coordinate their re-read under the service lock.
+    const missingVectors = req.purpose === "embedding" && !(isObject && "data" in payload);
+    const pruned = isObject && "pruned" in payload;
+    if (!missingVectors && !pruned && !isArchivedReceiptResponse(payload)) {
+      return { receiptId: saved.id, response: payload, reused: true };
+    }
+  }
 
   const claimed = await sql.begin(async (tx) => {
     // Serialise budget checks per service so concurrent workers cannot overshoot.
@@ -312,14 +363,14 @@ export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallO
       }
       if (existing.status === "unknown") return { kind: "unknown" as const, row: existing };
       // failed: the provider did not take the request, or its answer was unusable; a new attempt is allowed.
-      await checkBudget(tx, req.service, req.model);
+      const hasStopRow = await checkBudget(tx, req.service, req.model);
       await beforeRequest?.(tx);
       const [r] = await tx<{ attempts: number }[]>`
         UPDATE receipts SET status = 'pending', attempts = attempts + 1, error = NULL, updated_at = now() WHERE id = ${existing.id} RETURNING attempts`;
       const attemptId = await startAttempt(tx, existing.id, r!.attempts, req);
-      return { kind: "call" as const, id: existing.id, attemptId };
+      return { kind: "call" as const, id: existing.id, attemptId, hasStopRow };
     }
-    await checkBudget(tx, req.service, req.model);
+    const hasStopRow = await checkBudget(tx, req.service, req.model);
     await beforeRequest?.(tx);
     const [row] = await tx<{ id: number }[]>`
       INSERT INTO receipts (logical_key, service, model, purpose, subject, status, request, attempts)
@@ -331,7 +382,7 @@ export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallO
                WHERE logical_key = ${req.fallbackFor}`;
     }
     const attemptId = await startAttempt(tx, row!.id, 1, req);
-    return { kind: "call" as const, id: row!.id, attemptId };
+    return { kind: "call" as const, id: row!.id, attemptId, hasStopRow };
   });
 
   if (claimed.kind === "archived") throw new ReceiptArchivedError(claimed.row.id);
@@ -341,7 +392,7 @@ export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallO
     throw new ReceiptUnknownError(claimed.row.id, `Receipt ${claimed.row.id} has an unknown outcome; it is released once automatically, then from the admin`);
   }
 
-  const { id: receiptId, attemptId } = claimed;
+  const { id: receiptId, attemptId, hasStopRow } = claimed;
   const started = performance.now();
   let outcome: CallOutcome;
   try {
@@ -363,11 +414,12 @@ export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallO
     throw error;
   }
 
+  const storedResponse = slimChatResponseForStorage(req, outcome.response ?? null);
   await sql.begin(async (tx) => {
     await tx`
       UPDATE receipts SET
         status = 'received',
-        response = ${tx.json((outcome.response ?? null) as never)},
+        response = ${tx.json(storedResponse as never)},
         request_id = ${outcome.requestId ?? null},
         usage = ${outcome.usage ? tx.json(outcome.usage as never) : null},
         cost = ${outcome.cost?.amount ?? null},
@@ -382,10 +434,10 @@ export async function paidRequest(req: ReceiptRequest, call: () => Promise<CallO
         cost = ${outcome.cost?.amount ?? null}, currency = ${outcome.cost?.currency ?? null}, cost_basis = ${outcome.cost?.basis ?? null},
         latency_ms = ${Math.round(performance.now() - started)}, finished_at = now()
       WHERE id = ${attemptId}`;
-    // A real answer is the only proof that access is back; it releases a stop without waiting for it.
-    await clearStop(tx, providerStopKey(req.service, req.model), attemptId);
+    // A real answer is the only proof that access is back; only touch settings when Tx 1 observed a stop row.
+    if (hasStopRow) await clearStop(tx, providerStopKey(req.service, req.model), attemptId);
   });
-  return { receiptId, response: outcome.response, reused: false };
+  return { receiptId, response: storedResponse, reused: false };
 }
 
 async function startAttempt(tx: Db, receiptId: number, attempt: number, req: ReceiptRequest): Promise<number> {
@@ -441,10 +493,43 @@ export async function releaseUnknownReceipt(db: Db, id: number, error: string, o
   return released ?? null;
 }
 
-/** `storedElsewhere`: a top-level field of the answer the caller's write now keeps (embeddings: the vectors), dropped from the receipt. */
+/** Compact chat-completion response keeping only what zero-cost replay needs: content, finish_reason, usage. */
+function slimChatResponseSql(db: Db) {
+  return db`jsonb_strip_nulls(jsonb_build_object(
+    'choices', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+      'message', jsonb_build_object('content', response #>> '{choices,0,message,content}'),
+      'finish_reason', response #>> '{choices,0,finish_reason}'
+    ))),
+    'usage', response -> 'usage',
+    '_slimmed', true
+  ))`;
+}
+
+/** Non-eval chat completions whose response carries a choices[0].message.content payload not yet slimmed. */
+function slimmableChatWhere(db: Db) {
+  return db`NOT starts_with(purpose, 'eval_') AND purpose <> 'embedding'
+    AND service NOT IN ('jina', 'socialdata', 'dajiala')
+    AND jsonb_typeof(response -> 'choices') = 'array'
+    AND response #>> '{choices,0,message,content}' IS NOT NULL
+    AND NOT (response @> '{"_slimmed":true}'::jsonb)`;
+}
+
+/**
+ * Marks a receipt completed after its business write succeeds.
+ * - `storedElsewhere`: drops a top-level field now persisted in business tables (embeddings: `data`).
+ * - Non-eval chat completions immediately strip reasoning traces and redundant provider envelope metadata,
+ *   keeping `choices[0].message.content`, `finish_reason`, `usage` and all billing/attempt ledger columns
+ *   intact so zero-cost reruns continue to work without accumulating TOAST bloat.
+ */
 export async function completeReceipt(db: Db, receiptId: number, storedElsewhere?: string): Promise<void> {
-  await db`UPDATE receipts SET status = 'completed', completed_at = coalesce(completed_at, now()), updated_at = now() WHERE id = ${receiptId}`;
-  if (storedElsewhere) await db`UPDATE receipts SET response = response - ${storedElsewhere}::text WHERE id = ${receiptId}`;
+  if (storedElsewhere) {
+    await db`UPDATE receipts SET status = 'completed', completed_at = coalesce(completed_at, now()), updated_at = now(),
+      response = response - ${storedElsewhere}::text WHERE id = ${receiptId}`;
+    return;
+  }
+  await db`UPDATE receipts SET status = 'completed', completed_at = coalesce(completed_at, now()), updated_at = now(),
+    response = CASE WHEN ${slimmableChatWhere(db)} THEN ${slimChatResponseSql(db)} ELSE response END
+    WHERE id = ${receiptId}`;
 }
 
 /** Marks a received response that could not be used (e.g. unparsable) so a fresh attempt can be made. */
@@ -453,44 +538,39 @@ export async function rejectReceivedResponse(receiptId: number, reason: string):
 }
 
 /**
- * Compacts bulky provider responses on settled receipts older than `before` without ever causing a
- * historical rerun to pay twice:
- * 1. Time-windowed collection payloads (`jina` keyed by `day`, and `socialdata` search/scan feeds keyed
- *    by `window`) no longer serve a live retry after the retention period. Settle those reads even
- *    if the consumer never recorded completion, replacing only the response with `{"_archived":true}`.
- * 2. Settled chat-completion receipts strip reasoning traces and provider envelope fields while keeping
- *    `choices[0].message.content`, `finish_reason` and `usage` intact, so un-tagged reruns (and rolled-back
- *    releases) continue to reuse the paid answer directly at zero cost.
+ * Compacts bulky provider responses on settled receipts without ever causing a historical rerun to pay twice:
+ * 1. Archive completed Jina reads and time-windowed collection feeds older than `collectionBefore` (defaults
+ *    to `before`). Only known collection purposes can be settled while still received, so other consumers
+ *    can pick up their original response.
+ * 2. Settled chat-completion receipts older than `before` (legacy rows not slimmed at `completeReceipt`)
+ *    strip reasoning traces and provider envelope fields while keeping `choices[0].message.content`,
+ *    `finish_reason` and `usage` intact, so un-tagged reruns continue to reuse the paid answer at zero cost.
  */
-export async function pruneCompletedReceiptResponses(before: Date): Promise<number> {
-  const archivedCollections = await sql`
-    UPDATE receipts
-    SET response = ${sql.json(ARCHIVED_COLLECTION_RESPONSE)},
-        status = 'completed', completed_at = coalesce(completed_at, received_at, updated_at)
-    WHERE (
-      (status = 'completed' AND coalesce(completed_at, created_at) < ${before})
-      OR (status = 'received' AND coalesce(received_at, updated_at) < ${before}
+export async function pruneCompletedReceiptResponses(
+  before: Date,
+  opts: { collectionBefore?: Date } = {},
+): Promise<number> {
+  const collectionBefore = opts.collectionBefore ?? before;
+  const archivedCollections = await inBatches(1000, limit => sql`
+    UPDATE receipts SET response = ${sql.json(ARCHIVED_COLLECTION_RESPONSE)},
+      status = 'completed', completed_at = coalesce(completed_at, received_at, updated_at)
+    WHERE id IN (
+      SELECT id FROM receipts WHERE (
+        (status = 'completed' AND coalesce(completed_at, created_at) < ${collectionBefore})
+        OR (status = 'received' AND coalesce(received_at, updated_at) < ${collectionBefore}
           AND (service <> 'jina' OR purpose IN ('source_listing', 'source_detail', 'body_fallback')))
-    )
-      AND (service = 'jina' OR (service = 'socialdata' AND purpose IN ('source_fetch', 'x_rename_check', 'monitor.scan')))
-      AND response IS NOT NULL
-      AND NOT (response @> '{"_archived":true}'::jsonb)`;
-  const slimmedChats = await sql`
+      ) AND (service = 'jina'
+        OR (service = 'socialdata' AND purpose IN ('source_fetch', 'x_rename_check', 'monitor.scan', 'monitor.lookback'))
+        OR (service = 'dajiala' AND purpose = 'mp_history'))
+        AND NOT starts_with(purpose, 'eval_')
+        AND response IS NOT NULL AND NOT (response @> '{"_archived":true}'::jsonb)
+      LIMIT ${limit} FOR UPDATE)`);
+  const slimmedChats = await inBatches(1000, limit => sql`
     UPDATE receipts
-    SET response = jsonb_strip_nulls(jsonb_build_object(
-      'choices', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
-        'message', jsonb_build_object('content', response #>> '{choices,0,message,content}'),
-        'finish_reason', response #>> '{choices,0,finish_reason}'
-      ))),
-      'usage', response -> 'usage',
-      '_slimmed', true
-    ))
-    WHERE status = 'completed'
-      AND coalesce(completed_at, created_at) < ${before}
-      AND purpose NOT LIKE 'eval_%'
-      AND purpose <> 'embedding'
-      AND jsonb_typeof(response -> 'choices') = 'array'
-      AND response #>> '{choices,0,message,content}' IS NOT NULL
-      AND NOT (response @> '{"_slimmed":true}'::jsonb)`;
-  return archivedCollections.count + slimmedChats.count;
+    SET response = ${slimChatResponseSql(sql)}
+    WHERE id IN (SELECT id FROM receipts
+      WHERE status = 'completed' AND coalesce(completed_at, created_at) < ${before}
+        AND ${slimmableChatWhere(sql)}
+      LIMIT ${limit} FOR UPDATE)`);
+  return archivedCollections + slimmedChats;
 }
