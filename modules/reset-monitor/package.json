@@ -1,0 +1,22 @@
+{
+  "name": "@aihot/reset-monitor",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./module": "./module.ts",
+    "./server": "./server.ts",
+    "./web": "./web.tsx",
+    "./contracts": "./contracts.ts"
+  },
+  "dependencies": {
+    "@aihot/backend": "*",
+    "@aihot/contracts": "*",
+    "@aihot/site": "*",
+    "@aihot/web": "*",
+    "fastify": "5.12.7",
+    "react": "19.3.0",
+    "react-router": "8.5.3",
+    "zod": "4.6.6"
+  }
+}
