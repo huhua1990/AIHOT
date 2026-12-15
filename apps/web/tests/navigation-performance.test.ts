@@ -41,8 +41,8 @@ const api=fakeApi((url,res,req)=>{
   if(p==='/api/site/track')return;
   hits.push(req.url!);
   if(p===failing){res.statusCode=503;return {code:'unavailable'};}
-  if(p==='/api/site/search/suggestions')return {topics:[{slug:'openai',name:'OpenAI',group:'company'}],hot:[{rank:1,title:'建议版本 '+suggestionsVersion,to:'/story/fixture'}]};
-  if(p==='/api/site/topics')return {groups:[],topics:[{slug:'openai',name:'OpenAI',group:'company',definition:'Fixture',brand:null,total:0,recent:0,indexable:false,latest:null}]};
+  if(p==='/api/site/search/suggestions')return {topics:[{slug:'lakers',name:'洛杉矶湖人',group:'company'}],hot:[{rank:1,title:'建议版本 '+suggestionsVersion,to:'/story/fixture'}]};
+  if(p==='/api/site/topics')return {groups:[],topics:[{slug:'lakers',name:'洛杉矶湖人',group:'company',definition:'Fixture',brand:null,total:0,recent:0,indexable:false,latest:null}]};
   if(p==='/api/site/hot')return {computedAt:at,windowHours:48,entries:[{rank:1,story:{publicId:'fixture',title:'建议版本 '+suggestionsVersion},heat:10,trend:'flat',trendPct:0,badges:[],participantCount:0,sourceCount:0,sourceNames:[],participants:[],spark:[],summary:null,latest:null,cover:null}]};
   if(p==='/api/site/timeline'){
     res.setHeader('X-Accel-Expires','@'+(Math.floor(Date.now()/1000)+ttl));
@@ -55,13 +55,13 @@ const api=fakeApi((url,res,req)=>{
     return {filters:{channel:'all',category,tag:null},cards:[{key:shown.id,anchorAt:at,item:shown,group:null}],nextCursor:null,hot:null,dayCounts:{'2026-10-04':1}};
   }
   if(p==='/api/site/pool'||p==='/api/site/en/pool'){
-    if(url.searchParams.get('q')==='OpenAI'){
+    if(url.searchParams.get('q')==='Lakers'){
       const tab=url.searchParams.get('tab')==='relevance'?'relevance':'time';
       const latest=feedItem({id:'latest',title:'Latest'});
       const first=feedItem({id:'first',title:'First',timelineAt:'2026-09-05T07:00:00Z'});
       const second=feedItem({id:'second',title:'Second',timelineAt:'2026-09-05T06:00:00Z'});
       const items=tab==='relevance'?[first,latest,second]:[latest,first,second];
-      return {filters:{channel:'all',category:null,tag:null,q:'OpenAI',tab},items,page:1,pageCount:1,total:3,todayCount:0,freshness:at};
+      return {filters:{channel:'all',category:null,tag:null,q:'Lakers',tab},items,page:1,pageCount:1,total:3,todayCount:0,freshness:at};
     }
     const page=Number(url.searchParams.get('page')||1);
     return {filters:{channel:'all',category:null,tag:null,q:null,tab:'time'},items:[{...item,title:'全部第 '+page+' 页'}],page,pageCount:3,total:3,todayCount:1,freshness:at};
@@ -109,15 +109,15 @@ test('SSR list and visited query variants return offline without another read',a
     await expect(page.getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible({timeout:1500});
     await context.setOffline(false);
     await page.getByRole('button',{name:/^筛选/}).click();
-    await page.getByRole('link',{name:'模型',exact:true}).click();
-    await expect(page.getByRole('link',{name:'分类 ai-models',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'赛事',exact:true}).click();
+    await expect(page.getByRole('link',{name:'分类 game',exact:true})).toBeVisible();
     await page.getByRole('button',{name:/^筛选/}).click();
-    await page.getByRole('link',{name:'产品',exact:true}).click();
-    await expect(page.getByRole('link',{name:'分类 ai-products',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'交易',exact:true}).click();
+    await expect(page.getByRole('link',{name:'分类 trade',exact:true})).toBeVisible();
     await context.setOffline(true);
     await page.goBack();
-    await expect(page.getByRole('link',{name:'分类 ai-models',exact:true})).toBeVisible({timeout:1500});
-    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',origin+'/?category=ai-models');
+    await expect(page.getByRole('link',{name:'分类 game',exact:true})).toBeVisible({timeout:1500});
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',origin+'/?category=game');
   }finally{await context.close();}
 });
 
@@ -186,7 +186,7 @@ test('search sorting keeps each report exactly once when relevance splits a day'
   const page=await chrome.newPage();
   try{
     for(const base of ENGLISH?['/all','/en/all']:['/all']){
-      await visit(page,origin+base+'?q=OpenAI');
+      await visit(page,origin+base+'?q=Lakers');
       const titles=page.locator('main article h3');
       await expect(titles).toHaveText(['Latest','First','Second']);
       await page.getByRole('link',{name:/^(按相关度|Most relevant)/}).click();
@@ -207,17 +207,17 @@ test('a press on a selected link preserves visited data and the next revisit sta
   page.on('request',request=>{if(request.url().includes('.data'))requests.push(request.url());});
   try{
     await visit(page,origin+'/');
-    await page.getByRole('link',{name:'模型',exact:true}).click();
-    await expect(page.getByRole('link',{name:'分类 ai-models',exact:true})).toBeVisible();
-    await page.getByRole('link',{name:'模型',exact:true}).dispatchEvent('pointerdown',{button:0,pointerType:'mouse',isPrimary:true});
+    await page.getByRole('link',{name:'赛事',exact:true}).click();
+    await expect(page.getByRole('link',{name:'分类 game',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'赛事',exact:true}).dispatchEvent('pointerdown',{button:0,pointerType:'mouse',isPrimary:true});
     await page.clock.runFor(150);
-    await page.getByRole('link',{name:'产品',exact:true}).click();
-    await expect(page.getByRole('link',{name:'分类 ai-products',exact:true})).toBeVisible();
-    await page.getByRole('link',{name:'产品',exact:true}).dispatchEvent('pointerdown',{button:0,pointerType:'mouse',isPrimary:true});
+    await page.getByRole('link',{name:'交易',exact:true}).click();
+    await expect(page.getByRole('link',{name:'分类 trade',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'交易',exact:true}).dispatchEvent('pointerdown',{button:0,pointerType:'mouse',isPrimary:true});
     await page.clock.runFor(150);
     const before=requests.length;
-    await page.getByRole('link',{name:'模型',exact:true}).click();
-    await expect(page.getByRole('link',{name:'分类 ai-models',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'赛事',exact:true}).click();
+    await expect(page.getByRole('link',{name:'分类 game',exact:true})).toBeVisible();
     assert.deepEqual(requests.slice(before),[],'neither prefetch nor navigation may evict and reload a still-valid visited page');
   }finally{await context.close();}
 });

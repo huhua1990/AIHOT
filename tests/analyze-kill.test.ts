@@ -26,10 +26,10 @@ const provider = await stub(async (_hit, request) => {
     held.asked.open();
     await held.answer.promise;
   }
-  const content = step === "prefilter" ? { label: "PASS", reason: "AI model release" }
+  const content = step === "prefilter" ? { label: "PASS", reason: "NBA 交易签约" }
     : step === "score" ? { attentionScore: SELECTING_SCORE }
-      : step === "structure" ? { category: "ai-models", tags: ["模型发布"], subjects: [], fact: { title: "新模型发布" } }
-        : { itemType: "model_release", authorRole: "principal", tags: ["模型发布"], editorialJudgment: "模型有明确的能力提升", titleZh: `新模型发布 ${T}`, summaryZh: "模型发布并提供了评测和价格。" };
+      : step === "structure" ? { category: "trade", tags: ["交易签约"], subjects: [], fact: { title: "重磅交易完成" } }
+        : { itemType: "trade_signing", authorRole: "principal", tags: ["交易签约"], editorialJudgment: "球队完成关键补强", titleZh: `重磅交易完成 ${T}`, summaryZh: "球队完成交易签约并公布合同细节。" };
   return { id: `stub-${calls.length}`, choices: [{ message: { content: JSON.stringify(content) } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } };
 });
 

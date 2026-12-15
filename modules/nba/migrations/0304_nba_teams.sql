@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS nba_teams (
+  team_id TEXT PRIMARY KEY,
+  abbr TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL UNIQUE,
+  name_zh TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  conference TEXT NOT NULL,
+  division TEXT NOT NULL,
+  logo_url TEXT,
+  color_hex TEXT,
+  wins INT NOT NULL DEFAULT 0,
+  losses INT NOT NULL DEFAULT 0,
+  win_pct NUMERIC(5,3) NOT NULL DEFAULT 0,
+  games_back TEXT,
+  conf_rank INT,
+  streak TEXT,
+  last_10 TEXT,
+  home_record TEXT,
+  away_record TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

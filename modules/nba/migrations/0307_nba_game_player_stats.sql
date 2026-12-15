@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS nba_game_player_stats (
+  game_id TEXT NOT NULL REFERENCES nba_games(game_id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL,
+  player_name TEXT NOT NULL,
+  team_id TEXT NOT NULL REFERENCES nba_teams(team_id),
+  starter BOOLEAN NOT NULL DEFAULT false,
+  minutes TEXT,
+  pts INT NOT NULL DEFAULT 0,
+  reb INT NOT NULL DEFAULT 0,
+  ast INT NOT NULL DEFAULT 0,
+  stl INT NOT NULL DEFAULT 0,
+  blk INT NOT NULL DEFAULT 0,
+  tov INT NOT NULL DEFAULT 0,
+  fg TEXT,
+  tp TEXT,
+  ft TEXT,
+  plus_minus INT,
+  game_score NUMERIC(5,1),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (game_id, player_id)
+);

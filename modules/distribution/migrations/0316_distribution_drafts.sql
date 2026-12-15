@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS distribution_drafts (
+  id TEXT PRIMARY KEY,
+  platform TEXT NOT NULL,
+  format TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  source_key TEXT NOT NULL,
+  date_bj TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',
+  title_candidates JSONB NOT NULL DEFAULT '[]'::jsonb,
+  selected_title TEXT NOT NULL,
+  body_text TEXT NOT NULL,
+  hook TEXT,
+  closing_question TEXT,
+  card_payloads JSONB NOT NULL DEFAULT '[]'::jsonb,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  model TEXT,
+  published_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (platform, kind, source_key)
+);

@@ -166,16 +166,16 @@ test("the listener epoch counts transitions, including a disconnect and reconnec
 });
 
 test("topic matching follows the SQL membership cases and directory order", () => {
-  const topics = ["agent", "meta", "anthropic"].map(slug => findTopic(slug)!);
+  const topics = ["playoffs", "heat", "lakers"].map(slug => findTopic(slug)!);
   const cases: Array<[string, string | null, string[], string[]]> = [
-    ["", null, ["Agent"], ["agent"]],
-    ["Anthropic Agent", null, [], []],
-    ["", null, ["entity:anthropic"], ["anthropic"]],
-    ["Unrelated", null, ["entity:anthropic", "entity:openai"], []],
-    ["Unrelated", "ANTHROPIC launches a model", ["entity:anthropic", "entity:openai"], ["anthropic"]],
-    ["Metadata", null, ["entity:meta", "entity:openai"], []],
-    ["发布Meta的新模型", null, ["entity:meta", "entity:openai"], ["meta"]],
-    ["Future", null, ["Agent", "entity:anthropic"], ["anthropic", "agent"]],
+    ["", null, ["季后赛/附加赛"], ["playoffs"]],
+    ["Lakers Playoffs", null, [], []],
+    ["", null, ["entity:lakers"], ["lakers"]],
+    ["Unrelated", null, ["entity:lakers", "entity:warriors"], []],
+    ["Unrelated", "LAKERS complete trade", ["entity:lakers", "entity:warriors"], ["lakers"]],
+    ["Heated debate", null, ["entity:heat", "entity:warriors"], []],
+    ["热火赢下关键战", null, ["entity:heat", "entity:warriors"], ["heat"]],
+    ["Future", null, ["季后赛/附加赛", "entity:lakers"], ["lakers", "playoffs"]],
   ];
   for (const [title, originalTitle, tags, expected] of cases) {
     assert.deepEqual(matchTopicSlugs({ title, originalTitle, tags }, topics), expected);

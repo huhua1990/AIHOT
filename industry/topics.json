@@ -2,706 +2,91 @@
   "groups": [
     {
       "key": "company",
-      "name": "公司与模型",
-      "blurb": "追踪重点公司的模型发布、产品变化与动向"
+      "name": "球队与球星",
+      "blurb": "追踪 30 支 NBA 球队与核心球星的赛果、交易、伤病与场外动态"
     },
     {
       "key": "field",
-      "name": "技术方向",
-      "blurb": "按技术方向深挖：Agent、多模态、具身智能……"
+      "name": "热门专题",
+      "blurb": "按话题逛：交易流言、MVP 竞争、裁判争议、更衣室吃瓜……"
     },
     {
       "key": "genre",
-      "name": "内容类型",
-      "blurb": "按内容形式看：新模型、论文、教程、观点……"
+      "name": "内容板块",
+      "blurb": "按板块看：赛事战报、交易签约、伤病阵容、球迷热议、场外吃瓜……"
     }
   ],
   "topics": [
-    {
-      "slug": "openai",
-      "name": "OpenAI / ChatGPT",
-      "group": "company",
-      "entityId": "openai",
-      "definition": "GPT 系列模型、ChatGPT、Sora 的最新动作，以及 OpenAI 的战略与人事变化。"
-    },
-    {
-      "slug": "anthropic",
-      "name": "Anthropic / Claude",
-      "group": "company",
-      "entityId": "anthropic",
-      "definition": "Claude 模型和 Claude Code 的更新，以及 Anthropic 在安全研究与商业上的动向。"
-    },
-    {
-      "slug": "google",
-      "name": "Google / Gemini",
-      "group": "company",
-      "entityId": "google",
-      "aliases": [
-        "DeepMind"
-      ],
-      "definition": "Gemini、Veo 等模型进展，DeepMind 前沿研究，以及 Google 各条产品线的 AI 更新。"
-    },
-    {
-      "slug": "deepseek",
-      "name": "DeepSeek",
-      "group": "company",
-      "entityId": "deepseek",
-      "definition": "深度求索的新模型、开源权重、技术报告，以及 API 价格与服务动态。"
-    },
-    {
-      "slug": "qwen",
-      "name": "千问 Qwen",
-      "group": "company",
-      "entityId": "qwen",
-      "definition": "阿里千问 Qwen 从旗舰到端侧小模型的各代发布与开源动态。"
-    },
-    {
-      "slug": "kimi",
-      "name": "月之暗面 / Kimi",
-      "group": "company",
-      "entityId": "kimi",
-      "aliases": ["Kimi / 月之暗面"],
-      "definition": "月之暗面的 Kimi 产品迭代、K 系列开源模型与长文本能力进展。"
-    },
-    {
-      "slug": "minimax",
-      "name": "MiniMax",
-      "group": "company",
-      "entityId": "minimax",
-      "definition": "MiniMax 的 M 系列模型、语音和音视频生成能力，以及开源与商业化动作。"
-    },
-    {
-      "slug": "zhipu",
-      "name": "智谱 GLM",
-      "group": "company",
-      "entityId": "zhipu",
-      "definition": "智谱 GLM 系列的新模型与开源发布，重点看编程、推理和商业化进展。"
-    },
-    {
-      "slug": "xai",
-      "name": "xAI / Grok",
-      "group": "company",
-      "entityId": "xai",
-      "definition": "马斯克旗下 xAI 的 Grok 模型迭代、算力集群建设，以及与 X 平台的整合。"
-    },
-    {
-      "slug": "meta",
-      "name": "Meta / Llama",
-      "group": "company",
-      "entityId": "meta",
-      "definition": "Meta 推出的 Llama、Muse 等模型，以及超级智能实验室和 Meta AI 产品动向。"
-    },
-    {
-      "slug": "microsoft",
-      "name": "Microsoft / Copilot",
-      "group": "company",
-      "entityId": "microsoft",
-      "definition": "微软 Copilot 全线产品、Azure AI 云服务，以及与 OpenAI 合作的最新动向。"
-    },
-    {
-      "slug": "nvidia",
-      "name": "NVIDIA 英伟达",
-      "group": "company",
-      "entityId": "nvidia",
-      "definition": "英伟达的新一代 GPU、CUDA 软件生态、机器人平台，以及 AI 算力供需变化。"
-    },
-    {
-      "slug": "hugging-face",
-      "name": "Hugging Face",
-      "group": "company",
-      "entityId": "hugging-face",
-      "definition": "Hugging Face 社区里最受关注的开源模型、数据集、工具和榜单变化。"
-    },
-    {
-      "slug": "cursor",
-      "name": "Cursor",
-      "group": "company",
-      "entityId": "cursor",
-      "definition": "Cursor 编辑器与编程 Agent 的功能迭代、自研模型和订阅定价变化。"
-    },
-    {
-      "slug": "openrouter",
-      "name": "OpenRouter",
-      "group": "company",
-      "entityId": "openrouter",
-      "definition": "OpenRouter 上的热门新模型、接口价格变化与开发者真实调用排行。"
-    },
-    {
-      "slug": "bytedance",
-      "name": "字节跳动 / 豆包",
-      "group": "company",
-      "entityId": "bytedance",
-      "aliases": [
-        "ByteDance",
-        "Doubao",
-        "字节 Seed",
-        "火山引擎",
-        "TRAE"
-      ],
-      "definition": "字节跳动 Seed 团队的大模型与多模态研究、豆包产品线、TRAE 编程工具与火山引擎 AI 动态。"
-    },
-    {
-      "slug": "tencent",
-      "name": "腾讯混元",
-      "group": "company",
-      "entityId": "tencent",
-      "aliases": [
-        "腾讯",
-        "Tencent",
-        "Hunyuan",
-        "腾讯元宝"
-      ],
-      "definition": "腾讯混元大模型、3D 与多模态生成开源进展，以及元宝等应用产品的最新动态。"
-    },
-    {
-      "slug": "baidu",
-      "name": "百度文心",
-      "group": "company",
-      "entityId": "baidu",
-      "aliases": [
-        "百度",
-        "Baidu",
-        "ERNIE",
-        "文心一言"
-      ],
-      "definition": "百度文心大模型迭代、开源发布、百度智能云与萝卜快跑等 AI 业务进展。"
-    },
-    {
-      "slug": "ant-group",
-      "name": "蚂蚁集团 / 百灵",
-      "group": "company",
-      "entityId": "ant-group",
-      "aliases": [
-        "蚂蚁集团",
-        "蚂蚁百灵",
-        "Ant Ling",
-        "inclusionAI"
-      ],
-      "definition": "蚂蚁集团百灵大模型、inclusionAI 开源研究，以及金融与具身智能方向的最新动作。"
-    },
-    {
-      "slug": "stepfun",
-      "name": "阶跃星辰",
-      "group": "company",
-      "entityId": "stepfun",
-      "aliases": [
-        "StepFun"
-      ],
-      "definition": "阶跃星辰 Step 系列多模态、语音与推理模型的发布、开源进展与生态合作。"
-    },
-    {
-      "slug": "openbmb",
-      "name": "面壁智能",
-      "group": "company",
-      "entityId": "openbmb",
-      "aliases": [
-        "OpenBMB",
-        "MiniCPM"
-      ],
-      "definition": "面壁智能与 OpenBMB 开源社区的 MiniCPM 端侧模型、小钢炮系列迭代与硬件合作。"
-    },
-    {
-      "slug": "xiaomi",
-      "name": "小米 MiMo",
-      "group": "company",
-      "entityId": "xiaomi",
-      "aliases": [
-        "小米",
-        "Xiaomi",
-        "MiMo"
-      ],
-      "definition": "小米 MiMo 大模型开源与推理突破，以及人车家全生态的端侧 AI 进展。"
-    },
-    {
-      "slug": "kling",
-      "name": "可灵 Kling",
-      "group": "company",
-      "entityId": "kling",
-      "aliases": [
-        "可灵",
-        "Kling AI",
-        "快手"
-      ],
-      "definition": "快手可灵 Kling 视频与图像生成模型的版本更新、可控创作能力及商业化动向。"
-    },
-    {
-      "slug": "meituan",
-      "name": "美团 LongCat",
-      "group": "company",
-      "entityId": "meituan",
-      "aliases": [
-        "美团",
-        "Meituan",
-        "LongCat"
-      ],
-      "definition": "美团 LongCat 大模型研发、开源进展，以及本地生活与无人配送场景的 AI 应用。"
-    },
-    {
-      "slug": "sensetime",
-      "name": "商汤 SenseTime",
-      "group": "company",
-      "entityId": "sensetime",
-      "aliases": [
-        "商汤",
-        "商汤科技",
-        "SenseTime"
-      ],
-      "definition": "商汤日日新大模型、多模态视觉与算力基础设施的最新发布及业务动向。"
-    },
-    {
-      "slug": "shengshu",
-      "name": "生数科技 / Vidu",
-      "group": "company",
-      "entityId": "shengshu",
-      "aliases": [
-        "生数科技",
-        "Vidu",
-        "Shengshu"
-      ],
-      "definition": "生数科技 Vidu 视频生成模型与多主体一致性创作工具的产品迭代与融资动态。"
-    },
-    {
-      "slug": "kunlun",
-      "name": "昆仑万维",
-      "group": "company",
-      "entityId": "kunlun",
-      "aliases": [
-        "Kunlun",
-        "Skywork",
-        "天工"
-      ],
-      "definition": "昆仑万维天工与 Skywork 系列大模型、AI 音乐/视频应用及开源动态。"
-    },
-    {
-      "slug": "xiaohongshu",
-      "name": "小红书技术",
-      "group": "company",
-      "entityId": "xiaohongshu",
-      "aliases": [
-        "小红书",
-        "REDtech",
-        "Xiaohongshu"
-      ],
-      "definition": "小红书技术团队在开源模型、多模态生成、推荐与 AI 搜索方面的最新成果。"
-    },
-    {
-      "slug": "jingdong",
-      "name": "京东 JoyAI",
-      "group": "company",
-      "entityId": "jingdong",
-      "aliases": [
-        "京东",
-        "JoyAI"
-      ],
-      "definition": "京东 JoyAI 大模型与智能体框架、零售物流与数字人等产业 AI 进展。"
-    },
-    {
-      "slug": "unitree",
-      "name": "宇树 Unitree",
-      "group": "company",
-      "entityId": "unitree",
-      "aliases": [
-        "宇树",
-        "宇树科技",
-        "Unitree"
-      ],
-      "definition": "宇树科技人形机器人与四足机器人的新品发布、运动控制演示、开源生态与商业化进展。"
-    },
-    {
-      "slug": "manus",
-      "name": "Manus",
-      "group": "company",
-      "entityId": "manus",
-      "aliases": [
-        "Manus AI"
-      ],
-      "definition": "通用 AI Agent 产品 Manus 的能力迭代、使用案例、商业化与公司动向。"
-    },
-    {
-      "slug": "mistral",
-      "name": "Mistral AI",
-      "group": "company",
-      "entityId": "mistral",
-      "aliases": [
-        "Mistral"
-      ],
-      "definition": "欧洲大模型公司 Mistral AI 的开源与商用模型、Le Chat 产品及企业合作动向。"
-    },
-    {
-      "slug": "cohere",
-      "name": "Cohere",
-      "group": "company",
-      "entityId": "cohere",
-      "aliases": [
-        "Cohere Labs"
-      ],
-      "definition": "企业级大模型公司 Cohere 的 Command、Embed 与 Rerank 系列模型及研究进展。"
-    },
-    {
-      "slug": "perplexity",
-      "name": "Perplexity",
-      "group": "company",
-      "entityId": "perplexity",
-      "aliases": [
-        "Perplexity AI"
-      ],
-      "definition": "AI 搜索引擎 Perplexity 的产品更新、Comet 浏览器、深度研究能力与融资合作动向。"
-    },
-    {
-      "slug": "midjourney",
-      "name": "Midjourney",
-      "group": "company",
-      "entityId": "midjourney",
-      "definition": "AI 图像与视频生成平台 Midjourney 的模型大版本更新、网页编辑工具与社区动向。"
-    },
-    {
-      "slug": "elevenlabs",
-      "name": "ElevenLabs",
-      "group": "company",
-      "entityId": "elevenlabs",
-      "definition": "ElevenLabs 的语音合成、实时语音 Agent、音效音乐模型与商业化进展。"
-    },
-    {
-      "slug": "suno",
-      "name": "Suno",
-      "group": "company",
-      "entityId": "suno",
-      "aliases": [
-        "Suno AI"
-      ],
-      "definition": "AI 音乐生成平台 Suno 的模型版本迭代、创作工作流与版权合作动态。"
-    },
-    {
-      "slug": "cognition",
-      "name": "Cognition / Devin",
-      "group": "company",
-      "entityId": "cognition",
-      "aliases": [
-        "Cognition AI",
-        "Devin"
-      ],
-      "definition": "Cognition 旗下 AI 软件工程师 Devin、Windsurf 与自主编程 Agent 的最新进展。"
-    },
-    {
-      "slug": "luma-ai",
-      "name": "Luma AI",
-      "group": "company",
-      "entityId": "luma-ai",
-      "aliases": [
-        "Luma Labs"
-      ],
-      "definition": "Luma AI 的 Dream Machine 与 Ray 系列视频模型、3D 视觉生成与创意产品动态。"
-    },
-    {
-      "slug": "pixverse",
-      "name": "PixVerse",
-      "group": "company",
-      "entityId": "pixverse",
-      "definition": "爱诗科技旗下视频生成平台 PixVerse 的模型更新、实时生成与创作者生态动态。"
-    },
-    {
-      "slug": "figure-ai",
-      "name": "Figure AI",
-      "group": "company",
-      "entityId": "figure-ai",
-      "definition": "人形机器人公司 Figure AI 的 Helix 具身模型、工厂落地演示与融资进展。"
-    },
-    {
-      "slug": "physical-intelligence",
-      "name": "Physical Intelligence",
-      "group": "company",
-      "entityId": "physical-intelligence",
-      "definition": "具身智能研究机构 Physical Intelligence（π）的通用机器人基础模型与论文发布。"
-    },
-    {
-      "slug": "world-labs",
-      "name": "World Labs",
-      "group": "company",
-      "entityId": "world-labs",
-      "definition": "李飞飞联合创立的空间智能公司 World Labs 的世界模型、3D 场景生成与产品动态。"
-    },
-    {
-      "slug": "thinking-machines",
-      "name": "Thinking Machines Lab",
-      "group": "company",
-      "entityId": "thinking-machines",
-      "aliases": [
-        "Thinking Machines"
-      ],
-      "definition": "Mira Murati 创立的 Thinking Machines Lab 的研究方向、团队动向与产品发布。"
-    },
-    {
-      "slug": "safe-superintelligence",
-      "name": "Safe Superintelligence",
-      "group": "company",
-      "entityId": "safe-superintelligence",
-      "definition": "Ilya Sutskever 联合创立的 Safe Superintelligence（SSI）的融资、算力与研究动向。"
-    },
-    {
-      "slug": "waymo",
-      "name": "Waymo",
-      "group": "company",
-      "entityId": "waymo",
-      "definition": "自动驾驶公司 Waymo 的 Robotaxi 运营扩张、世界模型研究与新一代硬件动态。"
-    },
-    {
-      "slug": "apple",
-      "name": "Apple",
-      "group": "company",
-      "entityId": "apple",
-      "aliases": [
-        "苹果",
-        "Apple Intelligence"
-      ],
-      "definition": "苹果 Apple Intelligence、Siri 升级、自研芯片端侧推理与开源研究动态。"
-    },
-    {
-      "slug": "amazon",
-      "name": "Amazon / AWS",
-      "group": "company",
-      "entityId": "amazon",
-      "aliases": [
-        "Amazon",
-        "AWS",
-        "亚马逊"
-      ],
-      "definition": "亚马逊 Nova 大模型、AWS Bedrock 与 Trainium 算力芯片，以及 Alexa+ 等 AI 进展。"
-    },
-    {
-      "slug": "amd",
-      "name": "AMD",
-      "group": "company",
-      "entityId": "amd",
-      "aliases": [
-        "Advanced Micro Devices"
-      ],
-      "definition": "AMD Instinct AI 加速卡、ROCm 开源软件栈，以及与各大 AI 实验室的算力合作动态。"
-    },
-    {
-      "slug": "agent",
-      "name": "Agent 智能体",
-      "group": "field",
-      "tags": [
-        "Agent"
-      ],
-      "definition": "能自己拆任务、调工具、把活干完的智能体，涵盖 Claude Code、Manus 等产品、框架与评测。"
-    },
-    {
-      "slug": "coding",
-      "name": "AI 编码",
-      "group": "field",
-      "tags": [
-        "编码"
-      ],
-      "definition": "AI 编程助手、Vibe Coding 实践、代码模型评测，以及软件开发方式的变化。"
-    },
-    {
-      "slug": "reasoning",
-      "name": "推理能力",
-      "group": "field",
-      "tags": [
-        "推理"
-      ],
-      "definition": "主打先思考再作答的推理模型、思维链方法，以及数学与逻辑评测上的突破和争议。"
-    },
-    {
-      "slug": "multimodal",
-      "name": "多模态",
-      "group": "field",
-      "tags": [
-        "多模态"
-      ],
-      "definition": "文字之外的图像理解、图文混排以及音视频输入输出模型与产品进展。"
-    },
-    {
-      "slug": "image-gen",
-      "name": "图像生成",
-      "group": "field",
-      "tags": [
-        "图像生成"
-      ],
-      "definition": "文生图模型更新、修图与图像编辑能力，以及主流 AI 绘画创作工具。"
-    },
-    {
-      "slug": "video",
-      "name": "AI 视频",
-      "group": "field",
-      "tags": [
-        "视频"
-      ],
-      "definition": "文生视频模型、AI 视频编辑工具，以及影视和短片创作的新玩法。"
-    },
-    {
-      "slug": "voice",
-      "name": "语音与音频",
-      "group": "field",
-      "tags": [
-        "语音"
-      ],
-      "definition": "语音合成、实时语音对话、音乐生成和音频理解相关的模型与产品。"
-    },
-    {
-      "slug": "embodied",
-      "name": "具身智能",
-      "group": "field",
-      "tags": [
-        "具身智能"
-      ],
-      "definition": "装进机器人身体里的 AI，涵盖人形机器人、具身基础模型与真实场景操控。"
-    },
-    {
-      "slug": "on-device",
-      "name": "端侧 AI",
-      "group": "field",
-      "tags": [
-        "端侧"
-      ],
-      "definition": "直接跑在手机和电脑本地的小模型、离线运行工具与端侧芯片进展。"
-    },
-    {
-      "slug": "open-source",
-      "name": "开源生态",
-      "group": "field",
-      "tags": [
-        "开源生态",
-        "开源/仓库"
-      ],
-      "definition": "开放权重、可下载自部署的模型，以及开源框架和 GitHub 上走红的 AI 项目。"
-    },
-    {
-      "slug": "engineering",
-      "name": "部署工程",
-      "group": "field",
-      "tags": [
-        "部署/工程"
-      ],
-      "definition": "把大模型跑得更快、更省钱的工程实践：推理加速、显存优化、服务部署与基础设施。"
-    },
-    {
-      "slug": "data-training",
-      "name": "数据与训练",
-      "group": "field",
-      "tags": [
-        "数据/训练"
-      ],
-      "definition": "大模型的训练方法与数据工程：数据集构建、合成数据、预训练、后训练和算力成本。"
-    },
-    {
-      "slug": "safety",
-      "name": "安全对齐",
-      "group": "field",
-      "tags": [
-        "安全/对齐"
-      ],
-      "definition": "围绕模型可控与防滥用的安全研究：越狱与防御、模型行为分析、安全评测和治理框架。"
-    },
-    {
-      "slug": "mcp",
-      "name": "MCP 与工具调用",
-      "group": "field",
-      "tags": [
-        "MCP/工具调用"
-      ],
-      "definition": "让模型连上外部软件和数据的 MCP 协议、工具调用（Function Calling）及各类生态集成。"
-    },
-    {
-      "slug": "rag",
-      "name": "RAG 检索增强",
-      "group": "field",
-      "tags": [
-        "RAG"
-      ],
-      "definition": "让模型先查资料再作答的检索增强生成技术：向量库、文档解析、知识库架构与评测实践。"
-    },
-    {
-      "slug": "search",
-      "name": "AI 搜索",
-      "group": "field",
-      "tags": [
-        "搜索"
-      ],
-      "definition": "用大模型改写信息获取方式的 AI 搜索产品、深度研究（Deep Research）与联网检索能力进展。"
-    },
-    {
-      "slug": "model-releases",
-      "name": "模型发布",
-      "group": "genre",
-      "tags": [
-        "模型发布"
-      ],
-      "definition": "各家新模型发布、开源权重上线，以及重点版本的能力和价格变化。"
-    },
-    {
-      "slug": "product-updates",
-      "name": "产品更新",
-      "group": "genre",
-      "tags": [
-        "产品更新"
-      ],
-      "definition": "AI 应用和工具的功能上新、改版与定价调整——看谁家的产品更好用或更贵了。"
-    },
-    {
-      "slug": "papers",
-      "name": "论文研究",
-      "group": "genre",
-      "tags": [
-        "论文/研究"
-      ],
-      "definition": "值得精读的 AI 论文与科研成果，覆盖模型架构、训练方法、能力评测和理论发现。"
-    },
-    {
-      "slug": "benchmarks",
-      "name": "评测基准",
-      "group": "genre",
-      "tags": [
-        "评测/基准"
-      ],
-      "definition": "各大模型的第三方评测成绩、榜单变动，以及评测方法本身的争议。"
-    },
-    {
-      "slug": "tutorials",
-      "name": "教程实践",
-      "group": "genre",
-      "tags": [
-        "教程/实践"
-      ],
-      "definition": "上手就能用的实操文章：提示词写法、工作流搭建、工具用法与真实踩坑经验。"
-    },
-    {
-      "slug": "opinions",
-      "name": "大佬观点",
-      "group": "genre",
-      "tags": [
-        "大佬观点"
-      ],
-      "definition": "行业关键人物的思考与交锋：创始人访谈、研究者论战与一线投资人判断。"
-    },
-    {
-      "slug": "trends",
-      "name": "现象与趋势",
-      "group": "genre",
-      "tags": [
-        "现象/趋势"
-      ],
-      "definition": "AI 正在带来的变化：新的使用方式、刚冒头的能力，以及对行业和社会的影响。"
-    },
-    {
-      "slug": "industry",
-      "name": "行业动态",
-      "group": "genre",
-      "tags": [
-        "行业动态"
-      ],
-      "definition": "AI 圈的商业大事件：融资并购、高层变动、巨头合作与竞争格局变化。"
-    },
-    {
-      "slug": "policy",
-      "name": "政策监管",
-      "group": "genre",
-      "tags": [
-        "政策/监管"
-      ],
-      "definition": "各国关于 AI 的法规立法、算力与模型出口管制，以及全球治理动向。"
-    }
+    { "slug": "nba-league", "name": "NBA 官方", "group": "company", "entityId": "nba-league", "aliases": ["NBA联盟", "萧华"], "definition": "NBA 联盟官方公告、规则调整、罚单与赛程奖项等联盟层面的动态。" },
+    { "slug": "lakers", "name": "洛杉矶湖人", "group": "company", "entityId": "lakers", "aliases": ["LAL", "湖人"], "definition": "洛杉矶湖人的比赛战报、交易签约、伤病轮换，以及詹姆斯与浓眉的场内外动态。" },
+    { "slug": "warriors", "name": "金州勇士", "group": "company", "entityId": "warriors", "aliases": ["GSW", "勇士"], "definition": "金州勇士的赛程战果、库里近况、轮换调整与补强流言。" },
+    { "slug": "celtics", "name": "波士顿凯尔特人", "group": "company", "entityId": "celtics", "aliases": ["BOS", "凯尔特人", "绿军"], "definition": "凯尔特人的战绩走势、塔图姆与双探花表现、阵容健康与卫冕竞争动向。" },
+    { "slug": "nuggets", "name": "丹佛掘金", "group": "company", "entityId": "nuggets", "aliases": ["DEN", "掘金"], "definition": "掘金的比赛复盘、约基奇统治级表现与围绕核心阵容的补强消息。" },
+    { "slug": "thunder", "name": "俄克拉荷马雷霆", "group": "company", "entityId": "thunder", "aliases": ["OKC", "雷霆"], "definition": "雷霆青年军的西部冲冠态势、亚历山大表现与丰富的选秀权动作。" },
+    { "slug": "mavericks", "name": "达拉斯独行侠", "group": "company", "entityId": "mavericks", "aliases": ["DAL", "独行侠", "达拉斯小牛"], "definition": "独行侠的比赛战报、东契奇动态、阵容磨合与交易传闻。" },
+    { "slug": "suns", "name": "菲尼克斯太阳", "group": "company", "entityId": "suns", "aliases": ["PHX", "太阳"], "definition": "菲尼克斯太阳的三巨头近况、伤病报告、战绩起伏与阵容调整。" },
+    { "slug": "bucks", "name": "密尔沃基雄鹿", "group": "company", "entityId": "bucks", "aliases": ["MIL", "雄鹿"], "definition": "雄鹿的比赛动态、字母哥与利拉德状态、主帅调整与交易动向。" },
+    { "slug": "clippers", "name": "洛杉矶快船", "group": "company", "entityId": "clippers", "aliases": ["LAC", "快船"], "definition": "洛杉矶快船的新球馆赛季动态、哈登与伦纳德伤病进展和轮换表现。" },
+    { "slug": "rockets", "name": "休斯顿火箭", "group": "company", "entityId": "rockets", "aliases": ["HOU", "火箭"], "definition": "休斯顿火箭的年轻核心成长、西部黑马表现与潜在球星交易流言。" },
+    { "slug": "spurs", "name": "圣安东尼奥马刺", "group": "company", "entityId": "spurs", "aliases": ["SAS", "马刺"], "definition": "马刺的重建进度、文班亚马高光时刻与老将导师阵容调整。" },
+    { "slug": "knicks", "name": "纽约尼克斯", "group": "company", "entityId": "knicks", "aliases": ["NYK", "尼克斯"], "definition": "纽约尼克斯在麦迪逊广场花园的大战、东部竞争格局与锡伯杜轮换消息。" },
+    { "slug": "heat", "name": "迈阿密热火", "group": "company", "entityId": "heat", "aliases": ["MIA", "热火"], "definition": "迈阿密热火的硬汉球风动态、巴特勒去留风波与莱利的交易动作。" },
+    { "slug": "sixers", "name": "费城76人", "group": "company", "entityId": "sixers", "aliases": ["PHI", "76人"], "definition": "费城76人的伤病恢复、恩比德与核心阵容磨合以及东部卡位战。" },
+    { "slug": "cavaliers", "name": "克利夫兰骑士", "group": "company", "entityId": "cavaliers", "aliases": ["CLE", "骑士"], "definition": "克利夫兰骑士的连胜走势、米切尔领衔的外线火力与东部榜首争夺。" },
+    { "slug": "timberwolves", "name": "明尼苏达森林狼", "group": "company", "entityId": "timberwolves", "aliases": ["MIN", "森林狼"], "definition": "森林狼的防守效率、爱德华兹成长与西部强强对话。" },
+    { "slug": "grizzlies", "name": "孟菲斯灰熊", "group": "company", "entityId": "grizzlies", "aliases": ["MEM", "灰熊"], "definition": "孟菲斯灰熊的阵容回归、莫兰特场上表现与场外新闻。" },
+    { "slug": "kings", "name": "萨克拉门托国王", "group": "company", "entityId": "kings", "aliases": ["SAC", "国王"], "definition": "萨克拉门托国王的进攻节奏、关键时刻表现与西部附加赛卡位。" },
+    { "slug": "pacers", "name": "印第安纳步行者", "group": "company", "entityId": "pacers", "aliases": ["IND", "步行者"], "definition": "印第安纳步行者的快节奏进攻、哈利伯顿状态与东部竞争。" },
+    { "slug": "magic", "name": "奥兰多魔术", "group": "company", "entityId": "magic", "aliases": ["ORL", "魔术"], "definition": "奥兰多魔术的年轻锋线群、铁血防守与季后赛突破动向。" },
+    { "slug": "hawks", "name": "亚特兰大老鹰", "group": "company", "entityId": "hawks", "aliases": ["ATL", "老鹰"], "definition": "亚特兰大老鹰的比赛战报、特雷·杨动向与阵容重建消息。" },
+    { "slug": "bulls", "name": "芝加哥公牛", "group": "company", "entityId": "bulls", "aliases": ["CHI", "公牛"], "definition": "芝加哥公牛的交易超市流言、年轻球员培养与管理层动向。" },
+    { "slug": "nets", "name": "布鲁克林篮网", "group": "company", "entityId": "nets", "aliases": ["BKN", "篮网"], "definition": "布鲁克林篮网的重建资产运作、老将出货传闻与选秀筹码积累。" },
+    { "slug": "raptors", "name": "多伦多猛龙", "group": "company", "entityId": "raptors", "aliases": ["TOR", "猛龙"], "definition": "多伦多猛龙的年轻核心成长、交易流言与管理层动作。" },
+    { "slug": "pistons", "name": "底特律活塞", "group": "company", "entityId": "pistons", "aliases": ["DET", "活塞"], "definition": "底特律活塞的崛起进度、康宁汉姆表现与新赛季轮换变化。" },
+    { "slug": "hornets", "name": "夏洛特黄蜂", "group": "company", "entityId": "hornets", "aliases": ["CHA", "黄蜂"], "definition": "夏洛特黄蜂的伤病与阵容状态、三球高光回合与年轻班底进展。" },
+    { "slug": "wizards", "name": "华盛顿奇才", "group": "company", "entityId": "wizards", "aliases": ["WAS", "奇才"], "definition": "华盛顿奇才的摆烂与乐透选秀动向、老将交易传闻。" },
+    { "slug": "pelicans", "name": "新奥尔良鹈鹕", "group": "company", "entityId": "pelicans", "aliases": ["NOP", "鹈鹕"], "definition": "新奥尔良鹈鹕的严重伤病潮进展、锡安动态与潜在交易。" },
+    { "slug": "jazz", "name": "犹他爵士", "group": "company", "entityId": "jazz", "aliases": ["UTA", "爵士"], "definition": "犹他爵士的安吉操盘流言、年轻球员成长与选秀筹码动向。" },
+    { "slug": "blazers", "name": "波特兰开拓者", "group": "company", "entityId": "blazers", "aliases": ["POR", "开拓者"], "definition": "波特兰开拓者的重建进展、新秀表现与老将交易传闻。" },
+
+    { "slug": "lebron-james", "name": "勒布朗·詹姆斯", "group": "company", "entityId": "lebron-james", "aliases": ["老詹", "詹姆斯"], "definition": "勒布朗·詹姆斯的赛场表现、历史里程碑、赛后金句与场外商业/花边动态。" },
+    { "slug": "stephen-curry", "name": "斯蒂芬·库里", "group": "company", "entityId": "stephen-curry", "aliases": ["库里"], "definition": "斯蒂芬·库里的三分纪录、关键战发挥、伤病恢复与勇士体系动向。" },
+    { "slug": "kevin-durant", "name": "凯文·杜兰特", "group": "company", "entityId": "kevin-durant", "aliases": ["杜兰特", "KD"], "definition": "凯文·杜兰特的得分效率、太阳战况，以及社媒线上对线吃瓜名场面。" },
+    { "slug": "nikola-jokic", "name": "尼古拉·约基奇", "group": "company", "entityId": "nikola-jokic", "aliases": ["约基奇", "约老师"], "definition": "尼古拉·约基奇的三双输出、MVP 竞争态势与佛系场外趣闻。" },
+    { "slug": "luka-doncic", "name": "卢卡·东契奇", "group": "company", "entityId": "luka-doncic", "aliases": ["东契奇"], "definition": "卢卡·东契奇的大号三双、关键球表现、伤病与裁判抱怨热议。" },
+    { "slug": "victor-wembanyama", "name": "维克托·文班亚马", "group": "company", "entityId": "victor-wembanyama", "aliases": ["文班亚马", "文班"], "definition": "文班亚马的盖帽恐怖数据、马刺崛起进度与外星人级别名场面。" },
+    { "slug": "shai-gilgeous-alexander", "name": "亚历山大", "group": "company", "entityId": "shai-gilgeous-alexander", "aliases": ["SGA"], "definition": "SGA 的稳定 30+ 输出、MVP 榜单竞争与雷霆领跑表现。" },
+    { "slug": "giannis-antetokounmpo", "name": "字母哥", "group": "company", "entityId": "giannis-antetokounmpo", "aliases": ["阿德托昆博"], "definition": "字母哥的禁区统治力、雄鹿战绩波动与潜在去留吃瓜传闻。" },
+    { "slug": "jayson-tatum", "name": "杰森·塔图姆", "group": "company", "entityId": "jayson-tatum", "aliases": ["塔图姆"], "definition": "塔图姆的绿军领袖表现、关键战风评与场外动态。" },
+    { "slug": "anthony-edwards", "name": "安东尼·爱德华兹", "group": "company", "entityId": "anthony-edwards", "aliases": ["爱德华兹", "华子"], "definition": "爱德华兹的炸裂扣篮、赛后敢言金句、联盟罚款吃瓜与带队成长。" },
+    { "slug": "anthony-davis", "name": "安东尼·戴维斯", "group": "company", "entityId": "anthony-davis", "aliases": ["浓眉", "戴维斯"], "definition": "浓眉的内线攻防统治力、DPOY 竞争与健康出勤进展。" },
+    { "slug": "joel-embiid", "name": "乔尔·恩比德", "group": "company", "entityId": "joel-embiid", "aliases": ["恩比德"], "definition": "恩比德的膝盖伤情进展、轮休争议与费城更衣室风波。" },
+    { "slug": "james-harden", "name": "詹姆斯·哈登", "group": "company", "entityId": "james-harden", "aliases": ["哈登"], "definition": "哈登的带队组织、里程碑数据与场外趣闻。" },
+    { "slug": "devin-booker", "name": "德文·布克", "group": "company", "entityId": "devin-booker", "aliases": ["布克"], "definition": "布克的得分爆发、太阳外线火力与场外动态。" },
+    { "slug": "jimmy-butler", "name": "吉米·巴特勒", "group": "company", "entityId": "jimmy-butler", "aliases": ["巴特勒"], "definition": "巴特勒的交易流言、更衣室发言与场外整活造型。" },
+    { "slug": "ja-morant", "name": "贾·莫兰特", "group": "company", "entityId": "ja-morant", "aliases": ["莫兰特"], "definition": "莫兰特的伤病出勤、暴力扣篮集锦与场外风波动态。" },
+    { "slug": "kyrie-irving", "name": "凯里·欧文", "group": "company", "entityId": "kyrie-irving", "aliases": ["欧文"], "definition": "欧文的艺术级单打、独行侠二当家发挥与金句发声。" },
+    { "slug": "kawhi-leonard", "name": "科怀·伦纳德", "group": "company", "entityId": "kawhi-leonard", "aliases": ["伦纳德", "小卡"], "definition": "伦纳德的膝盖恢复进展、复出时间表与快船前景。" },
+
+    { "slug": "playoffs", "name": "季后赛与附加赛", "group": "field", "tags": ["季后赛/附加赛"], "definition": "东西部排名卡位战、附加赛席位争夺与季后赛对阵走势。" },
+    { "slug": "regular-season", "name": "常规赛焦点", "group": "field", "tags": ["常规赛"], "definition": "强强对话、爆冷逆转、连胜与连败走势等常规赛重点战况。" },
+    { "slug": "trade-rumors", "name": "交易流言", "group": "field", "tags": ["交易流言"], "definition": "交易截止日前后的报价传闻、筹码分析与买断市场风声。" },
+    { "slug": "injury-recovery", "name": "伤病与复出", "group": "field", "tags": ["伤病恢复"], "definition": "主力伤情诊断、恢复进度、轮休负荷管理与复出时间表。" },
+    { "slug": "referee-l2m", "name": "裁判与判罚争议", "group": "field", "tags": ["裁判争议", "争议判罚"], "definition": "最后两分钟裁判报告（L2M）、漏判误判争议与尺度讨论。" },
+    { "slug": "mvp-race", "name": "MVP 竞争", "group": "field", "tags": ["MVP竞争"], "definition": "MVP、DPOY 等赛季大奖梯队变化、65 场出勤线追踪。" },
+    { "slug": "draft-rookies", "name": "新秀与选秀", "group": "field", "tags": ["新秀/选秀"], "definition": "新秀撞墙或爆发、最佳新秀竞争与未来选秀权价值动态。" },
+    { "slug": "sneakers-business", "name": "球鞋与商业", "group": "field", "tags": ["球鞋/商业"], "definition": "球星签名鞋发布、天价代言、转播版权与球队估值收购。" },
+    { "slug": "locker-social", "name": "更衣室与社媒", "group": "field", "tags": ["更衣室/社媒"], "definition": "球员社媒互呛取关、队内会议传闻与教练球员关系风波。" },
+    { "slug": "coach-front-office", "name": "教练与管理层", "group": "field", "tags": ["教练/管理层"], "definition": "主教练下课或续约、总经理操盘思路与管理层人事变动。" },
+    { "slug": "allstar-awards", "name": "全明星与奖项", "group": "field", "tags": ["全明星/奖项"], "definition": "全明星票选与赛制改革、NBA 杯与各项赛季荣誉消息。" },
+    { "slug": "records-milestones", "name": "历史纪录", "group": "field", "tags": ["历史纪录", "数据里程碑"], "definition": "总得分、三分、三双等历史榜单超越瞬间与疯狂单场数据。" },
+
+    { "slug": "game-recaps", "name": "赛事战报", "group": "genre", "tags": ["赛事战报"], "definition": "每日焦点比赛赛果、逆转剧情与关键球回放摘要。" },
+    { "slug": "trades-signings", "name": "交易与签约", "group": "genre", "tags": ["交易签约"], "definition": "已落地的交易、续约、买断、裁员与自由市场签约。" },
+    { "slug": "injuries-lineups", "name": "伤病与阵容", "group": "genre", "tags": ["伤病阵容"], "definition": "伤病报告更新、停赛与主帅首发轮换调整。" },
+    { "slug": "league-news", "name": "联盟动态", "group": "genre", "tags": ["联盟动态"], "definition": "NBA 官方公告、罚单、规则调整与劳资薪资消息。" },
+    { "slug": "fan-buzz", "name": "球迷热议", "group": "genre", "tags": ["球迷热议", "赛后金句"], "definition": "全网刷屏的名场面、争议话题与赛后发布会金句。" },
+    { "slug": "offcourt-gossip", "name": "场外吃瓜", "group": "genre", "tags": ["场外吃瓜"], "definition": "花边八卦、球星恩怨情仇、场边名流与场外趣闻。" },
+    { "slug": "tactics-deep", "name": "战术与数据", "group": "genre", "tags": ["战术复盘"], "definition": "不枯燥的轻量化战术拆解与高阶数据看球。" }
   ]
 }

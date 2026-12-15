@@ -98,32 +98,32 @@ const provider = await stub(async (_hit, req) => {
   }
   if (step === "understand") {
     if (marker === "SENSITIVE") return new Reply(400, { contentFilter: [{ level: 1, role: "user" }], error: { code: "1301", message: "系统检测到输入或生成内容可能包含不安全或敏感内容" } });
-    return answer({ itemType: "model_release", authorRole: "principal", tags: ["模型发布", "开源", "Agent", "不存在的标签"], editorialJudgment: `理由 ${marker}`, titleZh: `理解标题 ${marker}`, summaryZh: `理解摘要 ${marker}。第二句补充一个关键数字。` });
+    return answer({ itemType: "trade_signing", authorRole: "principal", tags: ["交易签约", "常规赛", "湖人", "不存在的标签"], editorialJudgment: `理由 ${marker}`, titleZh: `理解标题 ${marker}`, summaryZh: `理解摘要 ${marker}。第二句补充一个关键数字。` });
   }
   if (step === "structure") {
     if (marker === "BAD_STRUCT") return answer("invalid output");
-    return answer({ category: "ai-models", tags: ["模型发布", "推理"], subjects: ["anthropic", "unknown-co"], scope: "single", fact: { title: `事实 ${marker}`, subject: "某公司", action: "发布", object: "模型", occurredAt: null, evidence: "a lab released a model", conditions: [] } });
+    return answer({ category: "trade", tags: ["交易签约", "常规赛"], subjects: ["lakers", "unknown-co"], scope: "single", fact: { title: `事实 ${marker}`, subject: "某球队", action: "签约", object: "球员", occurredAt: null, evidence: "a lab released a model", conditions: [] } });
   }
   if (step === "structure_summarize") {
     if (marker === "BAD_MERGED_KEY") {
       return answer({
-        category: "ai-models", tags: ["模型发布"], subjects: [], scope: "single", fact: null,
+        category: "trade", tags: ["交易签约"], subjects: [], scope: "single", fact: null,
         title_zh: "漂移键名标题", summary_zh: "漂移键名摘要。",
       });
     }
     // What the backup wrote for a short post on the merged prompt (2026-12-10 replay): the post left in English.
     if (marker === "OUTAGE_SHORT") {
-      return answer({ category: "ai-products", tags: ["产品更新"], subjects: [], scope: "single", fact: null, titleZh: "邀请观看直播", summaryZh: "the debate continues! come hang with us OUTAGE_SHORT" });
+      return answer({ category: "league", tags: ["联盟动态"], subjects: [], scope: "single", fact: null, titleZh: "邀请观看直播", summaryZh: "the debate continues! come hang with us OUTAGE_SHORT" });
     }
     if (marker === "BAD_MERGED_EMPTY") {
       return answer({
-        category: "ai-models", tags: ["模型发布"], subjects: [], scope: "single", fact: null,
+        category: "trade", tags: ["交易签约"], subjects: [], scope: "single", fact: null,
         titleZh: "   ", summaryZh: null,
       });
     }
     return answer({
-      category: "ai-models", tags: ["模型发布", "推理"], subjects: ["anthropic", "unknown-co"], scope: "single",
-      fact: { title: `事实 ${marker}`, subject: "某公司", action: "发布", object: "模型", occurredAt: null, evidence: "a lab released a model", conditions: [] },
+      category: "trade", tags: ["交易签约", "常规赛"], subjects: ["lakers", "unknown-co"], scope: "single",
+      fact: { title: `事实 ${marker}`, subject: "某球队", action: "签约", object: "球员", occurredAt: null, evidence: "a lab released a model", conditions: [] },
       titleZh: `合并摘要标题 ${marker}`,
       summaryZh: `合并摘要 ${marker}。第二句补充影响。`,
     });
@@ -167,11 +167,11 @@ test("a selected item: prefilter, two scores, the content understanding and the 
   assert.deepEqual([res!.output!.selected, res!.output!.score], [true, T1 + 1], `${T1 + 3} + ${T1 - 1} >= 2 × ${T1}; the mean is shown`);
   assert.deepEqual(calls("CLEAR").sort(), ["prefilter", "score", "score", "structure", "understand"]);
   const r = await row(id);
-  assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "ai-models", 5]);
+  assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "trade", 5]);
   // Failure case: the writer's independent labels contradict the structural category.
-  assert.deepEqual(r.tags, ["模型发布", "推理", "Anthropic"], "category and tags come from the same structural judgement, plus the verified subject tag");
-  assert.deepEqual(r.subjects, ["anthropic"]);
-  assert.deepEqual([r.output.writer, r.output.itemType, r.output.prefilter.label, r.output.fact.title], ["understand", "model_release", "PASS", "事实 CLEAR"]);
+  assert.deepEqual(r.tags, ["交易签约", "常规赛", "湖人"], "category and tags come from the same structural judgement, plus the verified subject tag");
+  assert.deepEqual(r.subjects, ["lakers"]);
+  assert.deepEqual([r.output.writer, r.output.itemType, r.output.prefilter.label, r.output.fact.title], ["understand", "trade_signing", "PASS", "事实 CLEAR"]);
   assert.equal(r.output.scope, "single");
   assert.equal(r.output.fact.evidence, "a lab released a model");
   const score = requests.find((q) => q.marker === "CLEAR" && q.step === "score")!;
@@ -227,7 +227,7 @@ test("structure retains head and tail grounded conditions, rejects omitted middl
     { text: "无限免费", quote: "Unlimited free access for everyone." },
     { text: "被省略的中段句子", quote: "This middle detail was omitted." },
   ] };
-  const base = { category: "ai-models", tags: [], subjects: [], fact: frame };
+  const base = { category: "trade", tags: [], subjects: [], fact: frame };
   const out = normalizeStructure(StructureSchema.parse(base), input);
   const material = buildMaterial(input);
   assert.ok(material.includes("Preview is free for Pro users until October 10."), "opening head condition reaches the model");
@@ -262,7 +262,7 @@ test("unselected items skip understand_article, merge structure+summary on a sha
   const nearRow = await row(nearId);
   assert.equal(nearRow.receipt_ids.length, 4, "merged receipt is recorded once, not duplicated");
   assert.equal(nearRow.output.writer, "summarize");
-  assert.deepEqual(nearRow.tags, ["模型发布", "推理", "Anthropic"], "merged call still produces grounded structure tags");
+  assert.deepEqual(nearRow.tags, ["交易签约", "常规赛", "湖人"], "merged call still produces grounded structure tags");
 
   // Out-of-band clearly low score: early-stops after 1 score call + 1 merged structure_summarize call (3 receipts total).
   const earlyLowId = await article("EARLY_LOW");
@@ -323,7 +323,7 @@ test("in a DeepSeek outage the backup's merged answer keeps its structure; a sho
     assert.deepEqual([post!.output!.selected, post!.output!.titleZh, post!.output!.summaryZh], [false, "翻译标题 OUTAGE_SHORT", "翻译摘要 OUTAGE_SHORT。第二句补充影响。"]);
     assert.deepEqual(calls("OUTAGE_SHORT").sort(), ["prefilter", "score", "structure_summarize", "structure_summarize", "summarize"], "the rewrite goes to the backup, not the failing primary again");
     const r = await row(postId);
-    assert.deepEqual([r.category, r.receipt_ids.length], ["ai-products", 4], "the backup's structure stays, with the short-post copy's receipt beside it");
+    assert.deepEqual([r.category, r.receipt_ids.length], ["league", 4], "the backup's structure stays, with the short-post copy's receipt beside it");
     const summarize = requests.find((q) => q.marker === "OUTAGE_SHORT" && q.step === "summarize")!;
     assert.equal(summarize.user, buildShortTweetPrompt(translateInputOf((await loadAnalyzeInput(postId))!)), "the short-post prompt, not the article one");
 
@@ -394,12 +394,12 @@ test("a short post in Chinese is its own copy; a content-filter refusal is trans
 });
 
 test("guards: a company the input does not name is not written in; long summaries are cut at sentences", () => {
-  const input = { title: "某实验室发布新模型", text: "某实验室发布了一个新模型，参数规模和价格都有说明。", sourceKind: "rss" };
-  const guarded = enforceIdentity(input, { titleZh: "OpenAI 发布新模型", summaryZh: "某实验室发布新模型。" });
-  assert.deepEqual([guarded.titleZh, guarded.summaryZh, guarded.identityGuard.outcome], ["某实验室发布新模型", "某实验室发布新模型。", "fallback"]);
-  // The identity lexicon: a Chinese rendering of a company the input names in English is no invention.
-  const alibaba = { title: "Alibaba ships a new coding model", text: "Alibaba released a coding model with pricing details.", sourceKind: "rss" };
-  assert.equal(enforceIdentity(alibaba, { titleZh: "阿里巴巴发布编程模型", summaryZh: "阿里巴巴发布了编程模型并公布价格。" }).identityGuard.outcome, "pass");
+  const input = { title: "某球队签下新秀球员", text: "某球队签下了一位新秀后卫，合同年限和薪资都有说明。", sourceKind: "rss" };
+  const guarded = enforceIdentity(input, { titleZh: "湖人签下新秀球员", summaryZh: "某球队签下新秀球员。" });
+  assert.deepEqual([guarded.titleZh, guarded.summaryZh, guarded.identityGuard.outcome], ["某球队签下新秀球员", "某球队签下新秀球员。", "fallback"]);
+  // The identity lexicon: a Chinese rendering of a team the input names in English is no invention.
+  const lakers = { title: "Los Angeles Lakers sign a veteran guard", text: "Los Angeles Lakers signed a veteran guard with contract details.", sourceKind: "rss" };
+  assert.equal(enforceIdentity(lakers, { titleZh: "湖人签下老将后卫", summaryZh: "湖人签下了老将后卫并公布合同细节。" }).identityGuard.outcome, "pass");
   const long = "第一句交代了谁做了什么以及关键结果，这一句本身已经足够说明核心事件的来龙去脉。".repeat(3) + "第二句补充数字。".repeat(20);
   assert.ok(compactAnswerFirstSummary(long).length <= 190);
   // A short first sentence and a long second one: the card once ended "…可连接 Google Ads 和 Meta 账号在 Google。".
@@ -447,9 +447,9 @@ test("after the admin gives a source a class, analysing again reuses paid scores
   assert.equal(calls("CLASS_RAISE_BAND").filter((s) => s === "score").length, 2, "reused vote-1 receipt and fetched only vote-2 under the higher class threshold");
   assert.equal(r2!.output!.selected, true);
 
-  const created = await createSource({ id: `test-classed-new-${T}`, name: "Created with a class", kind: "rss", config: { feedUrl: `https://example.com/feed-${T}.xml` }, tier: "T1", selection_class: CLASS, owner_entity_id: "qwen" }, "test");
+  const created = await createSource({ id: `test-classed-new-${T}`, name: "Created with a class", kind: "rss", config: { feedUrl: `https://example.com/feed-${T}.xml` }, tier: "T1", selection_class: CLASS, owner_entity_id: "lakers" }, "test");
   assert.equal(created.created && created.source.selection_class, CLASS, "a new source can start with a class");
-  assert.equal(created.created && created.source.owner_entity_id, "qwen", "a new source can start with its owner entity");
+  assert.equal(created.created && created.source.owner_entity_id, "lakers", "a new source can start with its owner entity");
   await assert.rejects(updateSource(CLASSED_SOURCE, { patch: { owner_entity_id: "   " }, version: await version() }, "test"), "blank owner entity is rejected");
 });
 
@@ -488,10 +488,10 @@ const shutdownProvider = await stub(async (_hit, request) => {
   }
   if (step === "structure" && count === 1) { active.structureAsked.open(); await active.structureAnswer.promise; }
   if (step === "understand" && active.writingAnswer) { active.writingAsked!.open(); await active.writingAnswer.promise; }
-  const content = step === "prefilter" ? { label: "PASS", reason: "AI model release" }
+  const content = step === "prefilter" ? { label: "PASS", reason: "NBA trade signing" }
     : step === "score" ? { attentionScore: SELECTING_SCORE }
-      : step === "structure" ? { category: "ai-models", tags: ["模型发布"], subjects: [], fact: { title: "新模型发布" } }
-        : { itemType: "model_release", authorRole: "principal", tags: ["模型发布"], editorialJudgment: "模型有明确的能力提升", titleZh: `新模型发布 ${T}`, summaryZh: "模型发布并提供了评测和价格。" };
+      : step === "structure" ? { category: "trade", tags: ["交易签约"], subjects: [], fact: { title: "重磅交易完成" } }
+        : { itemType: "trade_signing", authorRole: "principal", tags: ["交易签约"], editorialJudgment: "球队完成关键补强", titleZh: `重磅交易完成 ${T}`, summaryZh: "球队完成交易签约并公布合同细节。" };
   return { id: `stub-${active.calls.length}`, choices: [{ message: { content: JSON.stringify(content) } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } };
 });
 const children = new Set<ReturnType<typeof spawn>>();

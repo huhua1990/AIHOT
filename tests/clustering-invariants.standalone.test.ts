@@ -147,22 +147,22 @@ test("7 adversarial hard-negative classes never auto-merge even at extreme embed
     },
     // Class 2: Different benchmark leaderboards
     {
-      name: "benchmark conflict: Code Arena vs Design Arena",
-      a: makeItem({ id: "adv-2a", title: "小米 MiMo-V2.6-Pro 登上 Code Arena 榜首" }),
-      b: makeItem({ id: "adv-2b", title: "小米 MiMo-V2.6-Pro 登上 Design Arena 榜单第一", publishedAt: hoursAfter(2) }),
+      name: "benchmark conflict: MVP Ladder vs Power Rankings",
+      a: makeItem({ id: "adv-2a", title: "约基奇登上本周 MVP 梯队榜首" }),
+      b: makeItem({ id: "adv-2b", title: "约基奇所在球队登上本周 战力榜 榜单第一", publishedAt: hoursAfter(2) }),
       expectedConflict: "HARD_D",
     },
     // Class 3: Different organizations / research firms
     {
-      name: "organization conflict: Anthropic vs OpenAI",
-      a: makeItem({ id: "adv-3a", title: "Anthropic 宣布下调推理 API 价格 50%" }),
-      b: makeItem({ id: "adv-3b", title: "OpenAI 宣布下调推理 API 价格 50%", publishedAt: hoursAfter(1) }),
+      name: "organization conflict: Celtics vs Lakers",
+      a: makeItem({ id: "adv-3a", title: "波士顿凯尔特人宣布签下锋线新援" }),
+      b: makeItem({ id: "adv-3b", title: "洛杉矶湖人宣布签下锋线新援", publishedAt: hoursAfter(1) }),
       expectedConflict: "HARD_D",
     },
     {
-      name: "research org conflict: IDC vs Gartner",
-      a: makeItem({ id: "adv-3c", title: "IDC 发布 2026 全球 AI 算力服务器出货量报告" }),
-      b: makeItem({ id: "adv-3d", title: "Gartner 发布 2026 全球 AI 算力服务器出货量报告", publishedAt: hoursAfter(1) }),
+      name: "research org conflict: ESPN vs Bleacher Report",
+      a: makeItem({ id: "adv-3c", title: "ESPN 发布 2026 NBA 赛季球队薪资与收视报告" }),
+      b: makeItem({ id: "adv-3d", title: "Bleacher Report 发布 2026 NBA 赛季球队薪资与收视报告", publishedAt: hoursAfter(1) }),
       expectedConflict: "HARD_D",
     },
     // Class 4: Roundup / composite vs single launch
@@ -188,23 +188,23 @@ test("7 adversarial hard-negative classes never auto-merge even at extreme embed
     },
     // Class 6: Different host surfaces / platforms
     {
-      name: "host surface conflict: NotebookLM vs Google Search launch",
-      a: makeItem({ id: "adv-6a", title: "Google 在 NotebookLM 正式推出 Gemini 3.8 音频概览功能" }),
-      b: makeItem({ id: "adv-6b", title: "Google 在 Google Search 正式推出 Gemini 3.8 深度搜索功能", publishedAt: hoursAfter(2) }),
+      name: "host surface conflict: All-Star vs NBA Cup launch",
+      a: makeItem({ id: "adv-6a", title: "NBA 在 All-Star 正式推出全新扣篮赛制规则" }),
+      b: makeItem({ id: "adv-6b", title: "NBA 在 NBA Cup 正式推出全新扣篮赛制规则", publishedAt: hoursAfter(2) }),
       expectedConflict: "DIFF_OCC",
       cos: 0.86, // Below diffOccFactGrayCos so no fact gray either, and NEVER auto-merge
     },
     // Class 7: Cross-period distant updates (> 60d HARD_D & > 21d DIFF_OCC)
     {
       name: "cross-period > 60d recurring update: HARD_D",
-      a: makeItem({ id: "adv-7a", title: "DeepSeek API 服务状态与计费更新说明", publishedAt: daysAfter(0), discoveredAt: daysAfter(0) }),
-      b: makeItem({ id: "adv-7b", title: "DeepSeek API 服务状态与计费更新说明", publishedAt: daysAfter(75), discoveredAt: daysAfter(75) }),
+      a: makeItem({ id: "adv-7a", title: "NBA官方发布月度伤病与赛程更新说明", publishedAt: daysAfter(0), discoveredAt: daysAfter(0) }),
+      b: makeItem({ id: "adv-7b", title: "NBA官方发布月度伤病与赛程更新说明", publishedAt: daysAfter(75), discoveredAt: daysAfter(75) }),
       expectedConflict: "HARD_D",
     },
     {
       name: "cross-period 30d recurring update: DIFF_OCC",
-      a: makeItem({ id: "adv-7c", title: "Cursor 推出全新编辑器体验更新", publishedAt: daysAfter(0), discoveredAt: daysAfter(0) }),
-      b: makeItem({ id: "adv-7d", title: "Cursor 推出全新编辑器体验更新", publishedAt: daysAfter(30), discoveredAt: daysAfter(30) }),
+      a: makeItem({ id: "adv-7c", title: "洛杉矶湖人推出全新主场观赛体验更新", publishedAt: daysAfter(0), discoveredAt: daysAfter(0) }),
+      b: makeItem({ id: "adv-7d", title: "洛杉矶湖人推出全新主场观赛体验更新", publishedAt: daysAfter(30), discoveredAt: daysAfter(30) }),
       expectedConflict: "DIFF_OCC",
       cos: 0.86,
     },
@@ -237,18 +237,18 @@ test("7 adversarial hard-negative classes never auto-merge even at extreme embed
 test("Guardrail #3a: dual LAUNCH sharing PV routes to GRAY_STORY (never auto-attaches), while follow-ups auto-attach", () => {
   const coreItem = makeItem({
     id: "g3a-core",
-    title: "Anthropic 正式发布 Claude Opus 5.5 旗舰推理模型",
+    title: "NBA官方正式发布 NBA Cup 2.0 赛制升级方案",
     firstParty: true,
     publishedAt: hoursAfter(0),
   });
   const secondLaunch = makeItem({
     id: "g3a-launch2",
-    title: "Anthropic 推出面向金融合规团队的 Claude Opus 5.5 专属托管版",
+    title: "NBA官方推出面向国际赛区的 NBA Cup 2.0 专属赛程版",
     publishedAt: hoursAfter(12),
   });
   const listingFollowup = makeItem({
     id: "g3a-listing",
-    title: "Claude Opus 5.5 现已上线 OpenRouter 推理网关",
+    title: "NBA Cup 2.0 赛程现已上线 ESPN 直播平台",
     publishedAt: hoursAfter(14),
   });
 
@@ -297,16 +297,16 @@ test("Guardrail #3b: DIFF_OCC with ultra-high cosine (>= diffOccFactGrayCos) rou
 test("cross-lingual EN raw <-> ZH report pairs match cleanly without false hard conflict", () => {
   const enOfficial = makeItem({
     id: "xl-en",
-    title: "Introducing DeepSeek V3.2 with 128K context and open weights",
-    url: "https://deepseek.com/blog/deepseek-v3-2",
+    title: "Introducing NBA Cup 2.0 with expanded knockout format",
+    url: "https://nba.com/news/nba-cup-2-0",
     firstParty: true,
     publishedAt: hoursAfter(0),
   });
   const zhMedia = makeItem({
     id: "xl-zh",
-    title: "DeepSeek 正式发布并开源 DeepSeek V3.2 模型，支持 128K 上下文",
-    titleZh: "DeepSeek 正式发布并开源 DeepSeek V3.2 模型，支持 128K 上下文",
-    url: "https://media.example/deepseek-v3-2",
+    title: "NBA官方正式发布 NBA Cup 2.0 赛制，新增淘汰赛阶段",
+    titleZh: "NBA官方正式发布 NBA Cup 2.0 赛制，新增淘汰赛阶段",
+    url: "https://media.example/nba-cup-2-0",
     publishedAt: hoursAfter(3),
   });
 
@@ -328,11 +328,11 @@ test("cross-lingual EN raw <-> ZH report pairs match cleanly without false hard 
 });
 
 test("rolling changelog URLs are excluded from exact-URL auto-merge while normal URLs are allowed", () => {
-  assert.equal(isRollingUrl("https://docs.anthropic.com/en/release-notes/claude-code"), true);
-  assert.equal(isRollingUrl("https://platform.openai.com/docs/changelog"), true);
-  assert.equal(isRollingUrl("https://docs.deepseek.com/updates"), true);
-  assert.equal(isRollingUrl("https://anthropic.com/news/claude-opus-5-5"), false);
-  assert.equal(isRollingUrl("https://arxiv.org/abs/2612.01234"), false);
+  assert.equal(isRollingUrl("https://www.nba.com/news/injury-report/dec-14"), true);
+  assert.equal(isRollingUrl("https://www.espn.com/nba/injuries"), true);
+  assert.equal(isRollingUrl("https://www.nba.com/news/power-rankings"), true);
+  assert.equal(isRollingUrl("https://www.nba.com/news/lakers-celtics-recap"), false);
+  assert.equal(isRollingUrl("https://www.espn.com/nba/story/_/id/12345"), false);
 });
 
 // ---------------------------------------------------------------------------
@@ -432,13 +432,13 @@ test("CG-UF yields ARI === 1.0 across 5 adversarial arrival permutations with ze
 test("pickStoryCore anchors on LAUNCH T1 over earlier date-only third-party LISTING; signal attach enforces margin & LAUNCH priority", () => {
   const earlyDateOnlyListing = factOf(
     1, 10,
-    makeItem({ id: "l1", title: "MiniMax M4 现已上线 OpenRouter", firstParty: false, publicationTime: "2026-12-01" }),
+    makeItem({ id: "l1", title: "NBA Cup 2.0 赛程现已上线 ESPN 平台", firstParty: false, publicationTime: "2026-12-01" }),
     null,
     { sourceCount: 1, dateOnly: true, hasLaunch: false, hasFirstParty: false },
   );
   const officialLaunch = factOf(
     2, 10,
-    makeItem({ id: "l2", title: "MiniMax 正式发布 MiniMax M4 开源模型", firstParty: true }),
+    makeItem({ id: "l2", title: "NBA官方正式发布 NBA Cup 2.0 赛制", firstParty: true }),
     null,
     { sourceCount: 4, dateOnly: false, hasLaunch: true, hasFirstParty: true },
   );
@@ -446,15 +446,15 @@ test("pickStoryCore anchors on LAUNCH T1 over earlier date-only third-party LIST
   assert.equal(pickStoryCore([officialLaunch, earlyDateOnlyListing]).factId, 2);
 
   // Signal pre-filter & margin / LAUNCH protection
-  const sig = extractSignature(makeItem({ id: "sig-1", title: "MiniMax M4 is insanely fast on coding tasks!" }));
-  assert.equal(passesSignalPreFilter(sig, new Set(["minimax"]), new Set(), new Set(), new Set()), true);
-  assert.equal(passesSignalPreFilter(extractSignature(makeItem({ id: "sig-noise", title: "Good morning everyone, coffee time!" })), new Set(["minimax"]), new Set(["MiniMax"]), new Set(), new Set()), false);
+  const sig = extractSignature(makeItem({ id: "sig-1", title: "NBA Cup 2.0 is awesome for NBA fans!" }));
+  assert.equal(passesSignalPreFilter(sig, new Set(["nba-league"]), new Set(), new Set(), new Set()), true);
+  assert.equal(passesSignalPreFilter(extractSignature(makeItem({ id: "sig-noise", title: "Good morning everyone, coffee time!" })), new Set(["nba-league"]), new Set(["NBA官方"]), new Set(), new Set()), false);
 
   // Two close competing stories (margin < 0.06) -> must defer to GRAY_SIGNAL rather than blindly auto-attaching
   const [vSig, vTop] = vecPair(0.92);
   const [, vSecond] = vecPair(0.89);
-  const core1 = factOf(10, 100, makeItem({ id: "c1", title: "MiniMax 正式发布 MiniMax M4" }), vTop, { hasLaunch: true });
-  const core2 = factOf(20, 200, makeItem({ id: "c2", title: "MiniMax M4 评测汇总" }), vSecond, { hasLaunch: false });
+  const core1 = factOf(10, 100, makeItem({ id: "c1", title: "NBA官方正式发布 NBA Cup 2.0" }), vTop, { hasLaunch: true });
+  const core2 = factOf(20, 200, makeItem({ id: "c2", title: "NBA Cup 2.0 赛制评测汇总" }), vSecond, { hasLaunch: false });
   const narrowMarginPlan = evaluateSignalAttach(sig, vSig, [core1, core2]);
   assert.equal(narrowMarginPlan.kind, "GRAY_SIGNAL", "margin < 0.06 must defer to GRAY_SIGNAL");
 
@@ -596,17 +596,17 @@ test("universal rule regressions: years excluded from PV, hyphenated int version
   assert.equal(evaluateFactAttach(sigHypB, vHb, [factOf(2, 2, hypA, vHa)]).kind, "NO_FACT_MATCH");
 
   // 9.3 Same model (with shared PV:) LISTING on different platforms or REVIEW on different hardware must stay in GRAY_FACT (never AUTO_MERGE via factAutoPvCos).
-  const listA = makeItem({ id: "reg-list-a", title: "DeepSeek V4.2 现已上线 Together AI 推理平台" });
-  const listB = makeItem({ id: "reg-list-b", title: "DeepSeek V4.2 现已上线 OpenRouter 推理平台", publishedAt: hoursAfter(2) });
+  const listA = makeItem({ id: "reg-list-a", title: "NBA Cup 4.2 现已上线 ESPN 平台" });
+  const listB = makeItem({ id: "reg-list-b", title: "NBA Cup 4.2 现已上线腾讯体育平台", publishedAt: hoursAfter(2) });
   const sigListA = extractSignature(listA);
   const sigListB = extractSignature(listB);
   assert.ok([...sigListA.slotTokens].some((t) => t.startsWith("PV:") && sigListB.slotTokens.has(t)), "fixture must share a PV: slot");
   const [vLa, vLb] = vecPair(0.85);
   const listPlan = evaluateFactAttach(sigListB, vLb, [factOf(3, 3, listA, vLa)]);
-  assert.equal(listPlan.kind, "GRAY_FACT", "cross-platform LISTING of the same model must route to GRAY_FACT instead of AUTO_MERGE");
+  assert.equal(listPlan.kind, "GRAY_FACT", "cross-platform LISTING of the same item must route to GRAY_FACT instead of AUTO_MERGE");
 
-  const revA = makeItem({ id: "reg-rev-a", title: "实测 DeepSeek V4.2 在 RTX 4090 上的本地推理速度" });
-  const revB = makeItem({ id: "reg-rev-b", title: "实测 DeepSeek V4.2 在 RTX 3060 上的本地推理速度", publishedAt: hoursAfter(2) });
+  const revA = makeItem({ id: "reg-rev-a", title: "实测 NBA Cup 4.2 官方应用在 RTX 4090 上的画质表现" });
+  const revB = makeItem({ id: "reg-rev-b", title: "实测 NBA Cup 4.2 官方应用在 RTX 3060 上的画质表现", publishedAt: hoursAfter(2) });
   const sigRevA = extractSignature(revA);
   const sigRevB = extractSignature(revB);
   assert.ok([...sigRevA.slotTokens].some((t) => t.startsWith("PV:") && sigRevB.slotTokens.has(t)), "fixture must share a PV: slot");
@@ -798,18 +798,18 @@ test("P1-1 & P1-2 calibrations: earnings word boundary, hyphen/space edition ver
   assert.equal(evaluateSignalAttach(reviewSignal, vSig, [chipCore]).kind, "AUTO_ATTACH", "REVIEW reaction signal may still AUTO_ATTACH");
 
   // 2. Space vs hyphen edition notation is compatible, while distinct tiers / versions still hard-conflict (even space vs hyphen).
-  const dsSpace = extractSignature(makeItem({ id: "p1-3", title: "DeepSeek V4.1 Flash 正式发布" }));
-  const dsHyphen = extractSignature(makeItem({ id: "p1-4", title: "DeepSeek V4.1-Flash 正式发布" }));
-  const dsPro = extractSignature(makeItem({ id: "p1-5", title: "DeepSeek V4.1-Pro 正式发布" }));
-  const dsOld = extractSignature(makeItem({ id: "p1-6", title: "DeepSeek V4 Pro API 继续提供" }));
-  assert.equal(hardConflictCheck(dsSpace, dsHyphen).level, null, "V4.1 Flash vs V4.1-Flash must be compatible");
-  assert.equal(hardConflictCheck(dsHyphen, dsPro).level, "HARD_D", "V4.1-Flash vs V4.1-Pro distinct tiers must still conflict");
-  assert.equal(hardConflictCheck(dsSpace, dsPro).level, "HARD_D", "space-separated V4.1 Flash vs hyphenated V4.1-Pro must still conflict");
-  assert.equal(hardConflictCheck(dsHyphen, dsOld).level, "HARD_D", "V4.1-Flash vs V4 distinct versions must still conflict");
+  const dsSpace = extractSignature(makeItem({ id: "p1-3", title: "NBA Cup v4.1 Flash 正式发布" }));
+  const dsHyphen = extractSignature(makeItem({ id: "p1-4", title: "NBA Cup v4.1-Flash 正式发布" }));
+  const dsPro = extractSignature(makeItem({ id: "p1-5", title: "NBA Cup v4.1-Pro 正式发布" }));
+  const dsOld = extractSignature(makeItem({ id: "p1-6", title: "NBA Cup v4 Pro 赛制继续提供" }));
+  assert.equal(hardConflictCheck(dsSpace, dsHyphen).level, null, "4.1 Flash vs 4.1-Flash must be compatible");
+  assert.equal(hardConflictCheck(dsHyphen, dsPro).level, "HARD_D", "4.1-Flash vs 4.1-Pro distinct tiers must still conflict");
+  assert.equal(hardConflictCheck(dsSpace, dsPro).level, "HARD_D", "space-separated 4.1 Flash vs hyphenated 4.1-Pro must still conflict");
+  assert.equal(hardConflictCheck(dsHyphen, dsOld).level, "HARD_D", "4.1-Flash vs 4 distinct versions must still conflict");
 
-  const mimoBase = extractSignature(makeItem({ id: "p1-7", title: "小米发布并开源 MiMo-V2.6 系列" }));
-  const mimoPro = extractSignature(makeItem({ id: "p1-8", title: "小米 MiMo-V2.6-Pro 发布" }));
-  assert.equal(hardConflictCheck(mimoBase, mimoPro).level, null, "MiMo-V2.6 series vs MiMo-V2.6-Pro must be compatible");
+  const mimoBase = extractSignature(makeItem({ id: "p1-7", title: "NBA官方发布 All-Star 2.6 系列" }));
+  const mimoPro = extractSignature(makeItem({ id: "p1-8", title: "NBA官方 All-Star 2.6-Pro 发布" }));
+  assert.equal(hardConflictCheck(mimoBase, mimoPro).level, null, "All-Star 2.6 series vs 2.6-Pro must be compatible");
 
   // 3. Roundup guards: identical title+titleZh with 1 semicolon or long raw post with semicolons is NOT roundup;
   //    original-only roundup delimiters survive Chinese translation; multi-company joint safety pact is NOT roundup; IT早报 IS roundup.
@@ -822,15 +822,15 @@ test("P1-1 & P1-2 calibrations: earnings word boundary, hyphen/space edition ver
 
   const origOnlySlash = extractSignature(makeItem({
     id: "p1-9b",
-    title: "OpenAI / Anthropic / Google release weekly updates",
-    titleZh: "OpenAI、Anthropic 与 Google 同步发布本周动态",
+    title: "Lakers / Celtics / Warriors release weekly updates",
+    titleZh: "湖人、凯尔特人与勇士同步发布本周动态",
   }));
   assert.equal(origOnlySlash.isRoundup, true, "roundup slashes present only in original title must still be detected when titleZh exists");
 
   const origOnlySemi = extractSignature(makeItem({
     id: "p1-9c",
-    title: "OpenAI 推新工具；Anthropic 降价；Google 更新搜索",
-    titleZh: "OpenAI 推新工具，Anthropic 降价，Google 更新搜索",
+    title: "湖人签新援；凯尔特人续约；勇士更新伤病",
+    titleZh: "湖人签新援，凯尔特人续约，勇士更新伤病",
   }));
   assert.equal(origOnlySemi.isRoundup, true, "short original title semicolons must still be detected when titleZh replaces them with commas");
 
@@ -842,20 +842,20 @@ test("P1-1 & P1-2 calibrations: earnings word boundary, hyphen/space edition ver
 
   const jointPact = extractSignature(makeItem({
     id: "p1-11",
-    title: "White House announces AI safety pact signed by Google, OpenAI, Anthropic, and Meta",
+    title: "NBA announces joint broadcast agreement signed by Lakers, Celtics, Warriors, and Nuggets",
   }));
-  assert.equal(jointPact.isRoundup, false, "multi-company joint safety pact must not be misclassified as a roundup");
+  assert.equal(jointPact.isRoundup, false, "multi-team joint agreement must not be misclassified as a roundup");
 
   const morningBrief = extractSignature(makeItem({
     id: "p1-12",
-    title: "IT早报 0914：OpenAI 与 Anthropic 签署安全倡议；智谱宣布新一轮融资",
+    title: "NBA早报 0914：湖人与凯尔特人完成签约；掘金宣布新援加盟",
   }));
-  assert.equal(morningBrief.isRoundup, true, "IT早报 morning digest must remain classified as roundup");
+  assert.equal(morningBrief.isRoundup, true, "NBA早报 morning digest must remain classified as roundup");
 
-  // 4. Executive & vendor alias unification in taxonomy pack (and NVIDIA SoL-Pi / SOL-ExecBench exclusion)
-  assert.ok(extractSignature(makeItem({ id: "p1-13", title: "黄仁勋宣布回归董事会" })).entities.has("nvidia"));
-  assert.ok(extractSignature(makeItem({ id: "p1-14", title: "Ai2 与 Allen AI 发布 Olmo 3" })).entities.has("ai2"));
-  assert.ok(extractSignature(makeItem({ id: "p1-15", title: "商汤发布 SenseNova U1.6" })).entities.has("sensetime"));
-  assert.ok(extractSignature(makeItem({ id: "p1-16", title: "TypeSafe 发布决策模型 Jev" })).entities.has("typesafe"));
-  assert.equal(extractSignature(makeItem({ id: "p1-17", title: "NVIDIA 发布 SOL-ExecBench 与 SoL-Pi 基准" })).entities.has("openai"), false);
+  // 4. Entity alias unification and ambiguous short-word guard in NBA taxonomy pack
+  assert.ok(extractSignature(makeItem({ id: "p1-13", title: "亚当·萧华宣布全明星赛制调整" })).entities.has("nba-league"));
+  assert.ok(extractSignature(makeItem({ id: "p1-14", title: "老詹谈洛杉矶湖人本赛季目标" })).entities.has("lebron-james"));
+  assert.ok(extractSignature(makeItem({ id: "p1-15", title: "Boston Celtics sign veteran forward" })).entities.has("celtics"));
+  assert.ok(extractSignature(makeItem({ id: "p1-16", title: "Wemby records 8 blocks for Spurs" })).entities.has("victor-wembanyama"));
+  assert.equal(extractSignature(makeItem({ id: "p1-17", title: "Heated debate on new luxury tax rules" })).entities.has("heat"), false);
 });

@@ -207,7 +207,7 @@ test("/stories and /en/stories render indexable page 1 with CollectionPage+ItemL
   }
 });
 
-test("expanded industry/topics.json covers all ENTITIES + RAG/search and /topics hides non-indexable thin hubs", async () => {
+test("expanded industry/topics.json covers all ENTITIES + trade-rumors/mvp-race and /topics hides non-indexable thin hubs", async () => {
   const pack = JSON.parse(readFileSync(new URL("../industry/topics.json", import.meta.url), "utf8")) as {
     topics: Array<{ slug: string; entityId?: string; tags?: string[] }>;
   };
@@ -216,7 +216,7 @@ test("expanded industry/topics.json covers all ENTITIES + RAG/search and /topics
   for (const id of Object.keys(ENTITIES)) {
     assert.ok(entityIds.has(id), `entity ${id} must have a topic in industry/topics.json`);
   }
-  assert.ok(slugs.has("rag") && slugs.has("search"), "RAG and search tags must have field topics");
+  assert.ok(slugs.has("trade-rumors") && slugs.has("mvp-race"), "trade-rumor and MVP-race tags must have field topics");
   for (const t of pack.topics) {
     assert.ok(TOPIC_EN[t.slug]?.name && TOPIC_EN[t.slug]?.definition, `TOPIC_EN must define ${t.slug}`);
   }
