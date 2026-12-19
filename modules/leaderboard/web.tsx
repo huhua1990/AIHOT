@@ -28,5 +28,4 @@ export const leaderboardWebModule = defineWebModule({
       icon: <IconChart size={20} />,
     },
   ],
-  agent: () => import("./web/agent-part.tsx"),
 });

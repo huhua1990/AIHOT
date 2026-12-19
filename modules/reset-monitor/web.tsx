@@ -23,5 +23,4 @@ export const resetMonitorWebModule = defineWebModule({
       icon: <IconHistory size={20} />,
     },
   ],
-  agent: () => import("./web/agent-part.tsx"),
 });
