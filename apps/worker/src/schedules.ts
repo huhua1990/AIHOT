@@ -96,29 +96,44 @@ export async function registerSchedules(boss: PgBoss, opts?: { autoTick?: boolea
     return startScheduler(boss, base, { autoTick: opts?.autoTick });
   }
   const concurrency = Math.max(1, Math.min(12, Number(process.env.MT_WORKER_CONCURRENCY || 3)));
-  const wrapped: Scheduled[] = base.map((sched) => ({
-    ...sched,
-    run: async () => {
-      const scenes = sceneRegistry.listActiveWorkers();
-      if (scenes.length === 0) return { scenes: 0 };
-      let ok = 0;
-      let failed = 0;
-      let cursor = 0;
-      const worker = async () => {
-        while (cursor < scenes.length) {
-          const scene = scenes[cursor++];
-          try {
-            await runInSceneContext(scene, () => sched.run());
-            ok += 1;
-          } catch (err) {
-            failed += 1;
-            console.error(JSON.stringify({ level: "error", svc: "worker", schedule: sched.name, sceneId: scene.sceneId, err: String(err) }));
-          }
+  const runFanOut = async (sched: Scheduled) => {
+    const scenes = sceneRegistry.listActiveWorkers();
+    if (scenes.length === 0) return;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < scenes.length) {
+        const scene = scenes[cursor++];
+        try {
+          await runInSceneContext(scene, () => sched.run());
+        } catch (err) {
+          console.error(JSON.stringify({ level: "error", svc: "worker", schedule: sched.name, sceneId: scene.sceneId, err: String(err) }));
         }
-      };
-      await Promise.all(Array.from({ length: Math.min(concurrency, scenes.length) }, () => worker()));
-      return { scenes: scenes.length, ok, failed };
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, scenes.length) }, () => worker()));
+  };
+  let timer: NodeJS.Timeout | null = null;
+  const runAll = async () => {
+    for (const sched of base) {
+      await runFanOut(sched);
+    }
+  };
+  if (opts?.autoTick !== false) {
+    timer = setInterval(() => {
+      void runAll();
+    }, 60_000);
+    timer.unref?.();
+  }
+  return {
+    stop: async () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
     },
-  }));
-  return startScheduler(boss, wrapped, { autoTick: opts?.autoTick });
+    tick: async () => {
+      await runAll();
+    },
+    list: () => base.map((s) => ({ name: s.name, cron: s.cron })),
+  } as unknown as SchedulerHandle;
 }

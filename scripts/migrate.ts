@@ -54,6 +54,8 @@ export async function runMigrations(
   const session = await sql.reserve();
   try {
     if (schema) {
+      // Ensure shared extensions (e.g. pg_trgm) live in `public`, not inside the first tenant schema.
+      await session.unsafe(`CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public`);
       await session.unsafe(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
       await session.unsafe(`SET search_path TO "${schema}", public`);
     }
