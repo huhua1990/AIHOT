@@ -26,7 +26,14 @@ async function waitForBackupDump(session: postgres.ReservedSql, waitMs: number, 
 }
 
 /** `backupWaitMs`: how long to wait for a running backup dump before each migration (none by default). */
-export async function runMigrations(sql: postgres.Sql, root: string, { backupWaitMs = 0 } = {}): Promise<number> {
+export async function runMigrations(
+  sql: postgres.Sql,
+  root: string,
+  { backupWaitMs = 0, schema }: { backupWaitMs?: number; schema?: string } = {},
+): Promise<number> {
+  if (schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(schema)) {
+    throw new Error(`Unsafe migration schema name: "${schema}"`);
+  }
   const sqlFiles = (dir: string) => existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")).map((name) => ({ name, file: path.join(dir, name) })) : [];
   const modules = path.join(root, "modules");
   const migrations = [
@@ -46,6 +53,10 @@ export async function runMigrations(sql: postgres.Sql, root: string, { backupWai
   });
   const session = await sql.reserve();
   try {
+    if (schema) {
+      await session.unsafe(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
+      await session.unsafe(`SET search_path TO "${schema}", public`);
+    }
     await session`SET lock_timeout = '1s'`;
     await session`SET statement_timeout = '10s'`;
     await session`CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`;
@@ -96,7 +107,11 @@ export async function runMigrations(sql: postgres.Sql, root: string, { backupWai
     console.log(count === 0 ? "database is up to date" : `${count} migration(s) applied`);
     return count;
   } finally {
-    try { await session`RESET lock_timeout`; await session`RESET statement_timeout`; }
+    try {
+      await session`RESET lock_timeout`;
+      await session`RESET statement_timeout`;
+      if (schema) await session`RESET search_path`;
+    }
     finally { session.release(); }
   }
 }
