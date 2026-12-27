@@ -3,6 +3,7 @@
 // 域名不在这里：部署时用环境变量 SITE_URL 设置。
 
 import type { Founder } from "@aihot/contracts/site-config";
+import { scopedProxy } from "./tenant-proxy.ts";
 
 /** 英文版（/en/…）上本站自己写的文案；不做英文版就保持 null，网站只有中文版。 */
 export const ENGLISH = null;
@@ -12,16 +13,18 @@ export const ENGLISH = null;
  * 月报在每月 1 日出。排程、成刊时间窗口、缺期告警和所有提到时间的文案都读它（public/ 里的文件写占位
  * {{dailyTime}}、{{weeklyTime}}、{{monthlyTime}}）；排程每半小时检查一次，所以写整点或半点。
  */
-export const EDITION_TIMES = { daily: "08:00", weekly: "10:00", monthly: "10:30" };
+const DEFAULT_EDITION_TIMES = { daily: "08:00", weekly: "10:00", monthly: "10:30" };
+export const EDITION_TIMES = scopedProxy((ctx) => ctx.site?.EDITION_TIMES, DEFAULT_EDITION_TIMES);
 
 /** “每天 08:00”“每周一 10:00”“每月 1 日 10:30”：写进句子里的出刊时间。 */
-export const EDITION_WHEN = {
-  daily: `每天 ${EDITION_TIMES.daily}`,
-  weekly: `每周一 ${EDITION_TIMES.weekly}`,
-  monthly: `每月 1 日 ${EDITION_TIMES.monthly}`,
+const DEFAULT_EDITION_WHEN = {
+  daily: `每天 ${DEFAULT_EDITION_TIMES.daily}`,
+  weekly: `每周一 ${DEFAULT_EDITION_TIMES.weekly}`,
+  monthly: `每月 1 日 ${DEFAULT_EDITION_TIMES.monthly}`,
 };
+export const EDITION_WHEN = scopedProxy((ctx) => ctx.site?.EDITION_WHEN, DEFAULT_EDITION_WHEN);
 
-export const SITE = {
+const DEFAULT_SITE = {
   /** 站名：导航、页面标题、分享图、RSS、MCP、后台都用它。 */
   name: "MyHOT",
   /**
@@ -91,9 +94,10 @@ export const SITE = {
   /** 抓取信源时报上的名字和版本（User-Agent 里用），不要冒用别的站。 */
   crawlerName: "MyHOTBot/1.0",
 } as const;
+export const SITE: typeof DEFAULT_SITE = scopedProxy((ctx) => ctx.site?.SITE, DEFAULT_SITE);
 
 /** 使用规则和隐私说明两页（正文在 pages/ 里）。 */
-export const POLICY = {
+const DEFAULT_POLICY = {
   terms: {
     /** 页面名：导航、页脚、页面标题都用它。 */
     name: "使用规则",
@@ -124,6 +128,7 @@ export const POLICY = {
    */
   xPostIsFullText: true,
 } as const;
+export const POLICY: typeof DEFAULT_POLICY = scopedProxy((ctx) => ctx.site?.POLICY, DEFAULT_POLICY);
 
 /** 导航（电脑侧栏、手机底栏、“我的”页）。 */
 export const NAV = {
@@ -135,12 +140,13 @@ export const NAV = {
 };
 
 /** 条目卡片和详情页上的几处说法和显示。 */
-export const ITEM_COPY = {
+const DEFAULT_ITEM_COPY = {
   /** 模型写的那句理由叫什么：卡片、详情页、Markdown 导出、给 Agent 的回答和群推送都用它。 */
   reasonLabel: "推荐理由",
   /** 读者在网页和分享图上看不看得到 AI 评分。只管显示：公开 API 和 MCP 的数据照样带 score，后台照常显示。 */
   showScore: true,
 };
+export const ITEM_COPY: typeof DEFAULT_ITEM_COPY = scopedProxy((ctx) => ctx.site?.ITEM_COPY, DEFAULT_ITEM_COPY);
 
 /** 关于页的一张二维码卡片。 */
 interface ContactCard {
@@ -152,7 +158,7 @@ interface ContactCard {
 }
 
 /** 关于页的文案。数字（信源数、收录数、精选数、日报期数）来自站内实时统计，不用写在这里。 */
-export const ABOUT = {
+const DEFAULT_ABOUT = {
   kicker: `关于 ${SITE.name}`,
   /** 页面描述（搜索结果、分享卡片）。 */
   description: `关于 ${SITE.name}：${SITE.description}`,
@@ -185,6 +191,7 @@ export const ABOUT = {
   /** 页面底部“使用规则”链接的锚点 id（选填）：外部文档写死过这个锚点就填上，以后不要改。 */
   termsAnchor: null as string | null,
 } as const;
+export const ABOUT: typeof DEFAULT_ABOUT = scopedProxy((ctx) => ctx.site?.ABOUT, DEFAULT_ABOUT);
 
 /** Agent 接入页的示例。 */
 export const AGENT = {
@@ -193,7 +200,7 @@ export const AGENT = {
 };
 
 /** 日报、周报、月报版面上的说法。 */
-export const REPORTS = {
+const DEFAULT_REPORTS = {
   /** 报头下面的出版者一行。 */
   imprint: SITE.name.toUpperCase(),
   /** 报头旁边的一个词。 */
@@ -216,6 +223,7 @@ export const REPORTS = {
   /** 日报时段内有资料经过评判、但没有新大事时的标题与导语。 */
   quiet: { title: "今日安静，无大事发生", paragraph: `${subjectAfter("北京时间 {start} 至 {end}，没有新的", "大事")}。` },
 };
+export const REPORTS: typeof DEFAULT_REPORTS = scopedProxy((ctx) => ctx.site?.REPORTS, DEFAULT_REPORTS);
 
 /** 运维告警（只发给站长）里随部署而变的几处说法。 */
 export const ALERTS = {

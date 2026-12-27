@@ -28,6 +28,7 @@ import {
   registerLocalCacheBroadcaster,
 } from "@aihot/backend/lib/cache-notify";
 import { requestJsonNotice, serverModules } from "@aihot/backend/modules";
+import { getCurrentScene } from "@aihot/backend/tenant/context";
 import { isInternalL0Warmup, isServedByL0 } from "./l0-snapshots.ts";
 import { etagMatches, takeIfNoneMatch } from "./respond.ts";
 
@@ -142,7 +143,9 @@ function normalizeUrl(rawUrl: string): { key: string | null; pathname: string; a
     return { key: null, pathname, actorExit };
   }
   if (isApiOwned(pathname)) {
-    return { key: originCacheKey(rawPathname, search), pathname, actorExit };
+    const sceneId = getCurrentScene()?.sceneId;
+    const baseKey = originCacheKey(rawPathname, search);
+    return { key: sceneId ? `${sceneId}:${baseKey}` : baseKey, pathname, actorExit };
   }
   if (rawPathname.includes("%")) {
     try {
@@ -159,7 +162,9 @@ function normalizeUrl(rawUrl: string): { key: string | null; pathname: string; a
   if (search && /^\/(?:_\.data|en(?:\/|\.data)?)?$/.test(rawPathname) && new URLSearchParams(search).get("q")?.trim()) {
     return { key: null, pathname, actorExit };
   }
-  return { key: pageCacheKey(rawPathname, search), pathname, actorExit };
+  const sceneId = getCurrentScene()?.sceneId;
+  const baseKey = pageCacheKey(rawPathname, search);
+  return { key: sceneId ? `${sceneId}:${baseKey}` : baseKey, pathname, actorExit };
 }
 
 function isCacheableRequest(req: FastifyRequest, pathname: string): boolean {

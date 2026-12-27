@@ -27,6 +27,9 @@ import { listTopicSummaries, loadTopicPage, topicBrowseLinks, topicLastPage } fr
 import * as english from "@aihot/backend/publication/english";
 import { loadHot, loadStoriesArchive, loadStoryDetail, resolveStory, storiesArchiveLastPage } from "@aihot/backend/publication/stories";
 import { listReports, loadReport, reportNavigation, loadReportNavigation, loadReportMonth } from "@aihot/backend/publication/reports";
+import { getCurrentScene } from "@aihot/backend/tenant/context";
+import { CATEGORIES } from "@aihot/industry/taxonomy";
+import { SITE } from "@aihot/site";
 import { clampedInt, looseQuery, QueryError, sendJsonWithEtag, sendProblem } from "../http/respond.ts";
 import { requestEnglishDemand } from "../http/english-demand.ts";
 
@@ -62,6 +65,19 @@ function parseFilters(q: Record<string, string>): TimelineFilters {
 
 
 export function registerSite(app: FastifyInstance) {
+  app.get("/api/site/bootstrap", siteHandler(async (req, reply) => {
+    const scene = getCurrentScene();
+    const payload = {
+      sceneId: scene?.sceneId ?? "default",
+      domain: scene?.domain ?? null,
+      version: scene?.version ?? 1,
+      site: SITE,
+      categories: CATEGORIES,
+      enabledModules: scene?.enabledModules ?? [],
+    };
+    return sendJsonWithEtag(req, reply, payload, { etagPrefix: "bootstrap", cacheControl: "public, max-age=30, s-maxage=30" });
+  }));
+
   app.get("/api/site/meta", siteHandler(async (req, reply) => {
     return sendJsonWithEtag(req, reply, siteMeta(), { etagPrefix: "meta", cacheControl: "public, max-age=60, s-maxage=60" });
   }));

@@ -4,7 +4,8 @@ import { assertProductionSecrets, collectionEnabled } from "@aihot/backend/confi
 import { setHotImageCacheLimit } from "@aihot/backend/media/images";
 import { setOriginConcurrencyLimit } from "@aihot/backend/lib/http-fetch";
 import { dispatchLocalCacheInvalidation, listenPublicCache } from "@aihot/backend/lib/cache-notify";
-import { closeDb, setDbSessionTimeouts } from "@aihot/backend/db";
+import { closeDb, isMultiTenantEnabled, rootSql, setDbSessionTimeouts } from "@aihot/backend/db";
+import { loadTenantCatalogFromDb } from "@aihot/backend/tenant/loader";
 import { getBoss, stopBoss, workModuleQueues } from "@aihot/backend/jobs/queue";
 import { stopScheduler } from "@aihot/backend/jobs/scheduler";
 import { installModules, startModules, stopModules } from "@aihot/backend/modules";
@@ -27,8 +28,21 @@ setOriginConcurrencyLimit(4);
 installModules(SERVER_MODULES);
 assertProductionSecrets([["auth", "IMG_PROXY_SIGN_SECRET"]]);
 
-await ensureContentTargets();
-await closeInterruptedRuns();
+const mtMode = isMultiTenantEnabled();
+let mtCatalogTimer: NodeJS.Timeout | null = null;
+if (mtMode) {
+  const loaded = await loadTenantCatalogFromDb(rootSql);
+  console.log(JSON.stringify({ level: "info", svc: "worker", msg: "loaded multi-tenant catalog", scenes: loaded.count }));
+  mtCatalogTimer = setInterval(() => {
+    loadTenantCatalogFromDb(rootSql).catch((err) => {
+      console.error(JSON.stringify({ level: "error", svc: "worker", msg: "catalog refresh failed", err: logError(err) }));
+    });
+  }, 15_000);
+  mtCatalogTimer.unref();
+} else {
+  await ensureContentTargets();
+  await closeInterruptedRuns();
+}
 const boss = await getBoss({ supervise: true });
 const clearLocalCaches = () => dispatchLocalCacheInvalidation("all");
 const stopCacheListener = await listenPublicCache(dispatchLocalCacheInvalidation, { onConnect: clearLocalCaches, onDisconnect: clearLocalCaches });
@@ -39,13 +53,15 @@ await registerNotifyJobs(boss);
 await registerPublicationJobs(boss);
 await workModuleQueues(boss);
 await registerSchedules(boss);
-const stopHeartbeat = startHeartbeat("worker");
+const stopHeartbeat = mtMode ? async () => {} : startHeartbeat("worker");
 await startModules();
 const release = process.env.AIHOT_RELEASE ?? "dev";
-const stopSearchIndex = startSearchIndexMaintainer((err) => {
-  console.error(JSON.stringify({ level: "error", svc: "worker", release, msg: "search index refresh failed", err: logError(err) }));
-});
-console.log(JSON.stringify({ level: "info", svc: "worker", release, msg: "worker started", pid: process.pid }));
+const stopSearchIndex = mtMode
+  ? async () => {}
+  : startSearchIndexMaintainer((err) => {
+    console.error(JSON.stringify({ level: "error", svc: "worker", release, msg: "search index refresh failed", err: logError(err) }));
+  });
+console.log(JSON.stringify({ level: "info", svc: "worker", release, multitenant: mtMode, msg: "worker started", pid: process.pid }));
 
 let stopping = false;
 const shutdown = async () => {
@@ -53,6 +69,7 @@ const shutdown = async () => {
   stopping = true;
   const started = performance.now();
   console.log(JSON.stringify({ level: "info", svc: "worker", release, msg: "worker stopping" }));
+  if (mtCatalogTimer) clearInterval(mtCatalogTimer);
   const searchIndexStopped = stopSearchIndex();
   await Promise.all([stopScheduler(), stopBoss()]);
   await stopCacheListener();

@@ -5,7 +5,9 @@
 import type { RematchTask } from "../events/grouping-state.ts";
 import { PgBoss, type SendOptions, type WorkOptions } from "pg-boss";
 import { config } from "../config.ts";
-import { sql, type Db } from "../db.ts";
+import { isMultiTenantEnabled, sql, type Db } from "../db.ts";
+import { getCurrentScene, runInSceneContext } from "../tenant/context.ts";
+import { sceneRegistry } from "../tenant/registry.ts";
 import { shutdownSignal } from "../lib/shutdown.ts";
 import { notifyPublicCache } from "../lib/cache-notify.ts";
 import { logError } from "../lib/log-error.ts";
@@ -99,6 +101,30 @@ export const QUEUE_OPTIONS: Record<QueueName, QueueOptions> = {
 
 const INTERNAL_SEND_IT_QUEUE = "__pgboss__send-it";
 const INTERNAL_DELETE_AFTER_SECONDS = MIN_QUEUE_DELETE_AFTER_SECONDS;
+
+export function wrapTenantJobData<T>(data: T): T {
+  if (!isMultiTenantEnabled()) return data;
+  const scene = getCurrentScene();
+  if (!scene || !data || typeof data !== "object" || Array.isArray(data)) return data;
+  return { ...(data as Record<string, unknown>), __sceneId: scene.sceneId } as T;
+}
+
+export function wrapTenantJobHandler<T>(
+  handler: (data: T) => Promise<unknown>,
+  options: { registry?: typeof sceneRegistry; forceEnable?: boolean } = {},
+): (data: T) => Promise<unknown> {
+  const enabled = options.forceEnable ?? isMultiTenantEnabled();
+  if (!enabled) return handler;
+  const reg = options.registry ?? sceneRegistry;
+  return async (data: T) => {
+    const raw = data && typeof data === "object" ? (data as Record<string, unknown>).__sceneId : undefined;
+    const sceneId = typeof raw === "string" ? raw : undefined;
+    if (!sceneId) return handler(data);
+    const runtime = reg.get(sceneId);
+    if (!runtime || !runtime.workerEnabled) return { skipped: true, sceneId };
+    return runInSceneContext(runtime, () => handler(data));
+  };
+}
 
 const ensured = new Set<string>();
 
@@ -212,14 +238,14 @@ export async function enqueue<Q extends QueueName>(name: Q, data: JobData[Q], op
   const b = await getBoss();
   // A source edit commits its rules with this job, even if there are no articles to republish.
   if (name === QUEUES.republishSource && tx) await notifyPublicCache("all", tx);
-  return b.send(name, data, tx ? { ...options, db: queueDb(tx) } : options);
+  return b.send(name, wrapTenantJobData(data), tx ? { ...options, db: queueDb(tx) } : options);
 }
 
 /** Enqueues a job on a module's queue. With `tx`, the job commits atomically with the caller's business write. */
 export async function enqueueOn<T extends object>(queue: ModuleQueue<T>, data: T, options: SendOptions = {}, tx?: Db): Promise<string | null> {
   await ensureQueue(queue.name, { notify: true, ...queue.options });
   const b = await getBoss();
-  return b.send(queue.name, data, tx ? { ...options, db: queueDb(tx) } : options);
+  return b.send(queue.name, wrapTenantJobData(data), tx ? { ...options, db: queueDb(tx) } : options);
 }
 
 /** A receipt release also wakes jobs (e.g. grouping/embeddings) that exhausted their queue retries.
@@ -247,11 +273,12 @@ export async function retryReleasedReceiptJobs(): Promise<number> {
 /** The worker's handler for one queue (jobs/*.ts), called with each job's data. */
 export async function work<Q extends QueueName>(boss: PgBoss, name: Q, options: WorkOptions, handler: (data: JobData[Q]) => Promise<unknown>): Promise<void> {
   await ensureQueue(name);
+  const scoped = wrapTenantJobHandler(handler);
   await boss.work<JobData[Q]>(name, { notifyPollingIntervalSeconds: 60, ...options }, async ([job]) => {
     if (!job) return undefined;
     const started = performance.now();
     try {
-      return await handler(job.data);
+      return await scoped(job.data);
     } catch (error) {
       reportJobFailure(name, "queue job failed", started, error);
       throw error;

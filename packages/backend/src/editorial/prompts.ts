@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SITE } from "@aihot/site";
 import { REPO_ROOT } from "../config.ts";
+import { getCurrentScene } from "../tenant/context.ts";
 
 const DIR = path.join(REPO_ROOT, "industry/prompts");
 const TOKEN = /\{\{(>\s*)?([A-Za-z][\w.-]*)\s*\}\}/g;
@@ -17,6 +18,8 @@ const TOKEN = /\{\{(>\s*)?([A-Za-z][\w.-]*)\s*\}\}/g;
 const files = new Map<string, string>();
 
 function raw(name: string): string {
+  const tenantPrompt = getCurrentScene()?.prompts?.[name];
+  if (tenantPrompt !== undefined) return tenantPrompt;
   let text = files.get(name);
   if (text === undefined) {
     text = readFileSync(path.join(DIR, `${name}.md`), "utf8");

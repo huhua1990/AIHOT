@@ -35,7 +35,7 @@ export function feedCategoryLabel(key: PublicApiCategoryKey): string {
 }
 
 export function isCategoryKey(value: unknown): value is CategoryKey {
-  return typeof value === "string" && (CATEGORY_KEYS as readonly string[]).includes(value);
+  return typeof value === "string" && CATEGORIES.some((c) => c.key === value);
 }
 
 export const CHANNEL_KEYS = ["all", "news", "x", "firstParty"] as const;

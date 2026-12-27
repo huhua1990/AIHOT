@@ -5,7 +5,9 @@
 // 门槛按信源分级区分：官方一手信源的门槛低一些，媒体和个人的高一些；信源类别再把某些官方信源的门槛抬高。
 // 改了门槛或评分提示词，用 scripts/eval-selection.ts 在你自己标注的样本上重跑一遍，再决定上线。
 
-export const SELECTION = {
+import { scopedProxy } from "../site/tenant-proxy.ts";
+
+const DEFAULT_SELECTION = {
   /**
    * 信源分级 → 入选门槛（平均分）。分级在后台“信源”里给每个源设置：
    *   T1 官方一手（官网、官方博客、机构）· T1_5 官方账号、准官方创作者 · T2 媒体与个人
@@ -34,3 +36,4 @@ export const SELECTION = {
    */
   browseFloor: 40,
 } as const;
+export const SELECTION: typeof DEFAULT_SELECTION = scopedProxy((ctx) => ctx.industry?.selection, DEFAULT_SELECTION);

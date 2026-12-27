@@ -21,6 +21,10 @@ export interface SceneRuntime {
 export const sceneStorage = new AsyncLocalStorage<SceneRuntime>();
 export const txStorage = new AsyncLocalStorage<postgres.TransactionSql>();
 
+// Register process-global getter so browser-safe @aihot/site and @aihot/industry Proxy shims
+// resolve the active tenant without importing node:async_hooks.
+(globalThis as Record<symbol, unknown>)[Symbol.for("aihot.scene.getStore")] = () => sceneStorage.getStore();
+
 /** Convert a sceneId (e.g. "ai-news") into a PostgreSQL-safe schema name ("scene_ai_news"). */
 export function deriveSceneSchema(sceneId: string): string {
   const trimmed = sceneId.trim();

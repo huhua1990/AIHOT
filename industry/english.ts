@@ -1,11 +1,12 @@
 // 英文版用的行业词：类别、标签、主题和公司的英文名。键是 taxonomy.ts、topics.json 里的中文写法或 key；
 // 换行业时和它们一起改。网页英文页和英文的公开接口都读这里，没写到的词照原样显示；tests/industry-english.standalone.test.ts 检查都写到了。
 import type { CATEGORIES } from "./taxonomy.ts";
+import { scopedProxy } from "../site/tenant-proxy.ts";
 
 type CategoryKey = (typeof CATEGORIES)[number]["key"];
 
 /** 类别：筛选标签、分类 RSS 标题、日报栏目。 */
-export const CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string; section: string }> = {
+const DEFAULT_CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string; section: string }> = {
   "ai-models": { label: "Models", feedLabel: "AI Models", section: "Model releases & updates" },
   "ai-products": { label: "Products", feedLabel: "AI Products", section: "Product launches & updates" },
   industry: { label: "Industry", feedLabel: "Industry News", section: "Industry news" },
@@ -13,6 +14,10 @@ export const CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string
   tip: { label: "Tutorials", feedLabel: "Tutorials", section: "Tips & opinions" },
   opinion: { label: "Opinion", feedLabel: "Opinion", section: "Tips & opinions" },
 };
+export const CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string; section: string }> = scopedProxy(
+  (ctx) => ctx.industry?.english?.CATEGORY_EN,
+  DEFAULT_CATEGORY_EN,
+);
 
 /** 标签（含 TAG_DISPLAY 里给读者看的短词）。 */
 export const TAG_EN: Record<string, string> = {

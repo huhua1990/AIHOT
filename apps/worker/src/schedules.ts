@@ -1,6 +1,9 @@
 // Cron-style schedules (Asia/Shanghai), the engine's and then the site's modules'. Runs inside the
 // single worker's EventLoopScheduler; high-frequency ticks throttle idle job_runs heartbeats to 1h.
 import { collectionEnabled } from "@aihot/backend/config";
+import { isMultiTenantEnabled } from "@aihot/backend/db";
+import { runInSceneContext } from "@aihot/backend/tenant/context";
+import { sceneRegistry } from "@aihot/backend/tenant/registry";
 import type { PgBoss } from "pg-boss";
 import { startScheduler, type SchedulerHandle } from "@aihot/backend/jobs/scheduler";
 import { serverModules, type Scheduled } from "@aihot/backend/modules";
@@ -88,6 +91,34 @@ export const ENGINE_SCHEDULES: Scheduled[] = [
 ];
 
 export async function registerSchedules(boss: PgBoss, opts?: { autoTick?: boolean }): Promise<SchedulerHandle> {
-  const schedules = [...ENGINE_SCHEDULES, ...serverModules().flatMap((m) => m.schedules ?? [])].filter((s) => s.when?.() ?? true);
-  return startScheduler(boss, schedules, { autoTick: opts?.autoTick });
+  const base = [...ENGINE_SCHEDULES, ...serverModules().flatMap((m) => m.schedules ?? [])].filter((s) => s.when?.() ?? true);
+  if (!isMultiTenantEnabled()) {
+    return startScheduler(boss, base, { autoTick: opts?.autoTick });
+  }
+  const concurrency = Math.max(1, Math.min(12, Number(process.env.MT_WORKER_CONCURRENCY || 3)));
+  const wrapped: Scheduled[] = base.map((sched) => ({
+    ...sched,
+    run: async () => {
+      const scenes = sceneRegistry.listActiveWorkers();
+      if (scenes.length === 0) return { scenes: 0 };
+      let ok = 0;
+      let failed = 0;
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < scenes.length) {
+          const scene = scenes[cursor++];
+          try {
+            await runInSceneContext(scene, () => sched.run());
+            ok += 1;
+          } catch (err) {
+            failed += 1;
+            console.error(JSON.stringify({ level: "error", svc: "worker", schedule: sched.name, sceneId: scene.sceneId, err: String(err) }));
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, scenes.length) }, () => worker()));
+      return { scenes: scenes.length, ok, failed };
+    },
+  }));
+  return startScheduler(boss, wrapped, { autoTick: opts?.autoTick });
 }

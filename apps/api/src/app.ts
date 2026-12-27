@@ -14,10 +14,12 @@ import { registerMcp } from "./routes/mcp.ts";
 import { attachL0Snapshots, isInternalL0Warmup, type L0SnapshotsOptions } from "./http/l0-snapshots.ts";
 import { attachOriginCache, isInternalPrefresh, type OriginCacheOptions } from "./http/origin-cache.ts";
 import { createHttpServer, registerFallback } from "./http/server.ts";
+import { registerTenantHttp, type TenantHttpOptions } from "./http/tenant-http.ts";
 import { createWebSsrHandler, type WebSsrOptions } from "./http/web.ts";
 
-export async function buildApp(options: { originCache?: boolean | OriginCacheOptions; l0Snapshots?: boolean | L0SnapshotsOptions; web?: boolean | WebSsrOptions } = {}): Promise<FastifyInstance> {
+export async function buildApp(options: { originCache?: boolean | OriginCacheOptions; l0Snapshots?: boolean | L0SnapshotsOptions; web?: boolean | WebSsrOptions; tenant?: TenantHttpOptions } = {}): Promise<FastifyInstance> {
   const { app, skipAnalytics } = createHttpServer("api", req => isInternalPrefresh(req) || isInternalL0Warmup(req));
+  registerTenantHttp(app, options.tenant);
 
   registerSite(app);
   registerFeedback(app);
