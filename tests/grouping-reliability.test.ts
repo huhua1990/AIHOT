@@ -9,6 +9,8 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { MODELS } from "@aihot/backend/providers/llm";
 import { upsertMaterial } from "@aihot/backend/content/materials";
 import { groupArticle } from "@aihot/backend/events/group";
+import { GroupingSupersededError, markGrouped, readGroupingArticle, recordGroupingFailure } from "@aihot/backend/events/grouping-state";
+import { ModelUnavailableError, ProviderRejectedError, ReceiptBusyError } from "@aihot/backend/providers/receipts";
 import { GraySchema, PairSchema, SelectionValueSchema, verdictsByFact, type CandidateView } from "@aihot/backend/events/relate";
 import { detachFromFact } from "@aihot/backend/events/corrections";
 import { settleNonEditorial } from "@aihot/backend/jobs/content";
@@ -18,7 +20,6 @@ import { recoverStaleWork, releaseReceipt } from "@aihot/backend/operations/reco
 import { publishArticle } from "@aihot/backend/publication/publish";
 
 const T = tag();
-const ALPHA_T = T.replace(/\d/g, (d) => String.fromCharCode(97 + Number(d)));
 const sourceId = `group-reliability-${T}`;
 const signalSource = `group-reliability-signal-${T}`;
 let response: "complete" | "missing" = "complete";
@@ -66,6 +67,9 @@ let factId: number;
 
 let reportSeq = 0;
 const SHARED_CORE = "新模型发布架构性能价格完整说明核心评测基准细节开放接口能力更新方案解析";
+// The embeddings stub hashes character pairs: a random tag in these texts would move every score between runs, and
+// now and then past the automatic-merge line, where no model is asked. Tags belong in ids and addresses only.
+const TOPIC = "RelTopicgamma";
 function grayNoise(n: number): string {
   // 24 unique CJK Extension A characters per report: keeps cosine against the noise-free root and
   // growing centroid strictly inside [0.81, 0.86] (always GRAY_FACT, never AUTO_MERGE or missed).
@@ -82,7 +86,7 @@ async function report(
   const noise = opts.root ? "" : grayNoise(++reportSeq);
   const title = opts.title ?? `${SHARED_CORE}${noise}`;
   const summary = opts.summary ?? `${SHARED_CORE}摘要补充${noise}`;
-  const rawTitle = opts.title ?? `RelTopic${ALPHA_T} ${SHARED_CORE}${noise}`;
+  const rawTitle = opts.title ?? `${TOPIC} ${SHARED_CORE}${noise}`;
   const { articleId } = await upsertMaterial({
     sourceId, url: `https://example.org/group-${T}/${suffix}`, title: rawTitle, bodyText: "今日发布新模型和价格。", bodyStatus: "ok", via: "fetch", publishedAt,
   });
@@ -95,9 +99,9 @@ async function report(
 
 /** A discussion post as collection leaves it: recorded, then handed to grouping. */
 async function post(suffix: string, history = false) {
-  // Shares RelTopic${ALPHA_T} + SHARED_CORE with 24 unique chars so pre-filter passes and cosine sits in [0.78, 0.84] -> GRAY_SIGNAL.
+  // Shares TOPIC + SHARED_CORE with 24 unique chars so pre-filter passes and cosine sits in [0.78, 0.84] -> GRAY_SIGNAL.
   const noise = grayNoise(++reportSeq);
-  const title = `RelTopic${ALPHA_T} ${SHARED_CORE}${noise}`;
+  const title = `${TOPIC} ${SHARED_CORE}${noise}`;
   const { articleId } = await upsertMaterial({
     sourceId: signalSource, url: `https://example.org/group-${T}/${suffix}`, title, via: "fetch",
     publishedAt: history ? new Date(Date.now() - 30 * 86400_000) : new Date(), backfill: history ? "test history" : null,
@@ -379,4 +383,27 @@ for (const lateFailure of [false, true]) test(`an old grouping ${lateFailure ? "
   const [current] = await sql`SELECT revision,grouping_status,grouping_error,grouping_receipt_id,selection_adds_value FROM articles WHERE id=${id}`;
   assert.deepEqual({ ...current }, { revision: 2, grouping_status: "pending", grouping_error: null, grouping_receipt_id: null, selection_adds_value: null });
   assert.equal((await sql`SELECT 1 FROM fact_articles WHERE article_id=${id}`).length, 0);
+});
+
+test("grouping failures respect revision ownership, receipt contention and a concurrent completed decision", async () => {
+  const id = await post("decision-ownership");
+  const current = await readGroupingArticle(id, 1);
+  assert.equal(current?.participation_mode, "hot_signal");
+  await assert.rejects(readGroupingArticle(id, 2), GroupingSupersededError);
+  const state = async () => ({ ...(await sql`SELECT grouping_status, grouping_error FROM articles WHERE id=${id}`)[0] });
+  for (const [error, status] of [
+    [new ProviderRejectedError("permanent", 403, false), "failed"],
+    [new ReceiptBusyError("in flight"), "pending"],
+    [new ModelUnavailableError("disabled"), "failed"],
+    [new ProviderRejectedError("try later", 503, true), "pending"],
+  ] as const) {
+    await recordGroupingFailure(id, 1, error);
+    assert.deepEqual(await state(), { grouping_status: status, grouping_error: String(error) });
+  }
+  const previous = await state();
+  await recordGroupingFailure(id, 1, new GroupingSupersededError("superseded"));
+  assert.deepEqual(await state(), previous);
+  await markGrouped(id, 1);
+  await recordGroupingFailure(id, 1, new Error("late"));
+  assert.deepEqual(await state(), { grouping_status: "complete", grouping_error: null });
 });

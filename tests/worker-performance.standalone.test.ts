@@ -115,7 +115,7 @@ test("INT8 quantized vectors and ActiveEditorialIndex scale to 10,000 active fac
   assert.equal(dotInt8(a, zero), 0);
   assert.equal(dotInt8(a, decodeInt8Vector(encodeInt8Vector([1]))!), 0);
 
-  // Build a 10,000-fact active editorial index with 256d INT8 vectors and measure recall P95 latency.
+  // Build a 10,000-fact active editorial index with 256d INT8 vectors and measure recall latency.
   const index = new ActiveEditorialIndex();
   const baseMs = Date.parse("2026-12-01T00:00:00Z");
   const basis = (axis: number) => {
@@ -140,20 +140,33 @@ test("INT8 quantized vectors and ActiveEditorialIndex scale to 10,000 active fac
     publishedAt: new Date(baseMs + 36 * 3_600_000),
   });
   const queryVec = basis(42);
-  // Warmup
-  for (let w = 0; w < 3; w++) index.recallFactCandidates(querySig, queryVec, 24);
-  const times: number[] = [];
-  for (let r = 0; r < 15; r++) {
+  // Judged against a plain loop over as many vectors, timed in turn: a slow or busy machine slows both. The loop
+  // is written out here because dotInt8 is most of a recall: measured against itself, its slowdown would not show.
+  const vectors = Array.from({ length: 10_000 }, (_, i) => basis(i + 1).data);
+  const plainScan = (query: Int8Array) => {
+    let sum = 0;
+    for (const vector of vectors) for (let i = 0; i < query.length; i++) sum += query[i]! * vector[i]!;
+    return sum;
+  };
+  let sink = 0;
+  const scans: number[] = [];
+  const recalls: number[] = [];
+  for (let r = -3; r < 15; r++) {
     const t0 = performance.now();
+    sink += plainScan(queryVec.data);
+    const t1 = performance.now();
     const hits = index.recallFactCandidates(querySig, queryVec, 24);
-    times.push(performance.now() - t0);
+    const t2 = performance.now();
     assert.ok(hits.length > 0 && hits.length <= 24);
+    if (r < 0) continue; // warmup
+    scans.push(t1 - t0);
+    recalls.push(t2 - t1);
   }
-  times.sort((x, y) => x - y);
-  const p50 = times[Math.floor(times.length * 0.5)]!;
-  const p95 = times[Math.min(times.length - 1, Math.floor(times.length * 0.95))]!;
-  assert.ok(p50 < 40, `10,000-fact ActiveEditorialIndex recall P50 took ${p50.toFixed(2)}ms (expected < 40ms)`);
-  assert.ok(p95 < 100, `10,000-fact ActiveEditorialIndex recall P95 took ${p95.toFixed(2)}ms (expected < 100ms)`);
+  assert.ok(sink > 0);
+  const median = (times: number[]) => times.sort((x, y) => x - y)[Math.floor(times.length / 2)]!;
+  const ratio = median(recalls) / median(scans);
+  // A recall is two such scans (centroid and member vector) plus ranking.
+  assert.ok(ratio < 10, `10,000-fact ActiveEditorialIndex recall took ${ratio.toFixed(1)} times a plain vector scan (expected about 3, < 10)`);
   index.invalidateFact(42);
   assert.equal(index.size, 9_999);
   index.clear();
@@ -820,6 +833,16 @@ test("unified KeyedCircuit, WindowBudgetCircuit, and gzipped page snapshot store
   restored.restore(saved, 1000);
   assert.equal(restored.isOpen("a.test", 5399), true);
   assert.equal(restored.isOpen("a.test", 5401), false);
+  const consecutive = new KeyedCircuit({ mode: "consecutive", threshold: 2, cooldownMs: 20 });
+  assert.equal(consecutive.recordFailure("api").open, false);
+  assert.equal(consecutive.recordFailure("api").open, true);
+  await consecutive.waitCooldown("api");
+  assert.equal(consecutive.isOpen("api"), false, "the wait lasts until the cooldown is over");
+  assert.equal(consecutive.recordFailure("api").open, true, "the next failure opens it again at once");
+  consecutive.recordSuccess("api");
+  assert.equal(consecutive.recordFailure("api").open, false);
+  const late = new KeyedCircuit({ mode: "consecutive", threshold: 1, cooldownMs: 1000 });
+  assert.deepEqual([0, 900, 1001].map((now) => late.recordFailure("api", { now }).openUntil), [1000, 1000, 2001], "a late in-flight failure does not lengthen the wait");
 
   // 2. WindowBudgetCircuit minute + day trips.
   const trips: string[] = [];
@@ -871,4 +894,58 @@ test("unified KeyedCircuit, WindowBudgetCircuit, and gzipped page snapshot store
   assert.equal(await prunePageSnapshots("ns", [], { minAgeMs: 60 * 60_000 }), 0, "fresh snapshot stays within backup grace window");
   assert.equal(await prunePageSnapshots("ns", [{ key: "k1", contentHash: "h2" }], { minAgeMs: 0, now: Date.now() + 10_000 }), 0, "active hash is kept");
   assert.equal(await prunePageSnapshots("ns", [], { minAgeMs: 0, now: Date.now() + 10_000 }), 1, "expired unreferenced hash is reclaimed");
+});
+
+test("signal vocabulary keeps its two time windows, frequency cap and explicit cache invalidation", () => {
+  const index = new ActiveEditorialIndex();
+  const now = Date.UTC(2026, 10, 20);
+  const day = 86_400_000;
+  const insert = (id: number, story: number, age: number | null) => {
+    index.upsertMember(id, story, {
+      ...extractSignature({ id: String(id), title: "Test" }),
+      effMs: age === null ? null : now - age,
+      entities: new Set(["e" + id]),
+      rawProper: new Set(["n" + id]),
+      titleZh: new Set(["热词"]),
+      slotTokens: new Set(["P:" + id, "AD:" + id, "PV:" + id, "A:" + id, "B:" + id]),
+    }, null, { factTitle: "Test" });
+  };
+  insert(1, 1, 7 * day);
+  insert(2, 1, 7 * day + 1);
+  insert(3, 2, 14 * day);
+  insert(4, 2, 14 * day + 1);
+  insert(5, 3, null);
+  const sets = index.preFilterSets(now);
+  assert.deepEqual([...sets.entities], ["e1", "e2", "e3", "e5"]);
+  assert.deepEqual([...sets.proper], ["n1", "n5"]);
+  assert.deepEqual([...sets.slots].filter((s) => s.endsWith(":3")), ["P:3", "PV:3", "A:3", "B:3"]);
+  assert.equal(index.preFilterSets(now - 599_999), sets);
+  assert.equal(index.preFilterSets(now + 599_999), sets);
+  const expired = index.preFilterSets(now + 600_000);
+  assert.deepEqual([...expired.proper], ["n5"]);
+  assert.deepEqual([...expired.entities], ["e1", "e2", "e5"]);
+  for (let i = 6; i <= 28; i++) insert(i, 4, 0);
+  assert.deepEqual([...index.preFilterSets(now).discZh], ["热词"]);
+  insert(29, 4, 0);
+  assert.equal(index.preFilterSets(now).discZh.size, 0);
+  index.invalidateFact(29);
+  assert.deepEqual([...index.preFilterSets(now).discZh], ["热词"]);
+  index.mergeStory(4, 1);
+  index.invalidateStory(1);
+  assert.deepEqual([...index.preFilterSets(now).entities], ["e3", "e5"]);
+  assert.equal(index.size, 3);
+  index.clear();
+  assert.equal(index.preFilterSets(now).slots.size, 0);
+});
+
+test("fact recall indexes AD slots, while the signal vocabulary indexes P slots", () => {
+  const index = new ActiveEditorialIndex();
+  const signature = (id: string, slots: string[]) => ({
+    ...extractSignature({ id, title: "Test" }), entities: new Set<string>(), artifacts: new Set<string>(), slotTokens: new Set(slots),
+  });
+  index.upsertMember(1, 1, signature("first", ["P:x"]), null, { factTitle: "First" });
+  index.upsertMember(2, 2, signature("second", ["AD:x"]), null, { factTitle: "Second" });
+  const query = signature("query", ["P:x", "AD:x"]);
+  assert.deepEqual(index.recallFactCandidates(query, null).map((f) => f.factId), [2]);
+  assert.deepEqual([...index.preFilterSets().slots], ["P:x"]);
 });
